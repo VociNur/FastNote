@@ -1,28 +1,29 @@
 use std::path::PathBuf;
 
 use eframe::egui::{self, Color32};
+use fastnote_domain::{
+    modal_window::{ModalWindow, NewPageModalWindow},
+    model::fastnote_page::FastnotePage,
+    names::is_valid_folder_name,
+    storage::SharedStorage,
+};
+use fastnote_io::folder_exists;
+use fastnote_state::state::State;
 
-use crate::{app::App, folder_exists, is_valid_folder_name, projects::fastnote_page::FastnotePage};
-
-impl NewPageModalWindow {
-    pub fn new(parent: PathBuf) -> Self {
-        Self {
-            parent,
-            folder_name: String::new(),
-            display_name: String::new(),
-        }
-    }
-}
-pub fn draw_new_page_modal_window(ui: &egui::Ui, app: &mut App, modal: &mut NewPageModalWindow) {
+pub fn draw_new_page_modal_window(
+    ui: &egui::Ui,
+    state: &mut State,
+    modal: &mut NewPageModalWindow,
+) {
     egui::Modal::new(egui::Id::new("new_file_modal")).show(ui, |ui| {
         if modal.folder_name.is_empty() {
             //osef pas d’erreur ici
         } else if !is_valid_folder_name(&modal.folder_name) {
             // draw_error_banner(ui, "Caractère non valide dans le nom de fichier");
-            app.push_instant_error("Caractère non valide dans le nom de fichier");
+            state.push_instant_error("Caractère non valide dans le nom de fichier");
         } else if folder_exists(&modal.parent, &modal.folder_name) {
             // draw_error_banner(ui, "Un fichier portant ce nom existe déjà");
-            app.push_instant_error("Un fichier portant ce nom existe déjà");
+            state.push_instant_error("Un fichier portant ce nom existe déjà");
         }
 
         ui.heading("Nouvelle page");
@@ -45,21 +46,26 @@ pub fn draw_new_page_modal_window(ui: &egui::Ui, app: &mut App, modal: &mut NewP
             if folder_exists(&modal.parent, &modal.folder_name) {
                 return;
             }
-            app.state.modal_window = crate::ui::modal_windows::modal_window::ModalWindow::None;
+            state.state.modal_window = ModalWindow::None;
             let create_response =
-                create_fastnote_page(&modal.parent, &modal.folder_name, &modal.display_name);
+                create_fastnote_page(state.storage.clone(),
+                    &modal.parent, &modal.folder_name, &modal.display_name);
             if let Err(err) = create_response {
-                app.push_unsafe_minute_error(format!("Could not create page: {}", err.to_string()));
+                state.push_unsafe_minute_error(format!(
+                    "Could not create page: {}",
+                    err.to_string()
+                ));
             }
-            app.reload_current_project();
+            state.reload_current_project();
         }
 
         if ui.button("Annuler").clicked() {
-            app.state.modal_window = super::modal_window::ModalWindow::None;
+            state.state.modal_window = ModalWindow::None;
         }
     });
 }
 pub fn create_fastnote_page(
+    storage: SharedStorage,
     parent: &PathBuf,
     folder_name: &str,
     display_name: &str,
@@ -67,6 +73,7 @@ pub fn create_fastnote_page(
     let page_path = parent.join(folder_name);
     // 3. Créer le manifest.json
     let _page = FastnotePage::create_blank(
+        storage,
         page_path,
         display_name.to_string(),
         Color32::from_rgb(200, 200, 200),

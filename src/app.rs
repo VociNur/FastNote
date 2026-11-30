@@ -21,29 +21,12 @@ use crate::{stylet::stylet_manager::StyletManager, ui::ui::draw_error_banner};
 pub struct App {
     pub storage: SharedStorage,
     pub state: State,
-    pub icons: Icons,
     pub input_manager: FingerManager,
     pub stylet_manager: StyletManager,
-    pub x_screen_size: u32,
-    pub y_screen_size: u32,
     pub window_state: Arc<Mutex<WindowState>>,
     // pub last_pen_state: Option<PenState>,
-    pub ppp: f32,
-
-    pub debug_info: DebugInfo,
-    pub nbr_redraw: u32,
-    pub errors: Vec<DisplayError>,
-}
-impl DebugInfo {
-    pub fn push(&mut self, msg: impl Into<String>) {
-        self.lines.push(msg.into());
-    }
 }
 
-#[derive(Default)]
-pub struct DebugInfo {
-    pub lines: Vec<String>,
-}
 
 #[derive(Default, Clone)]
 pub struct PenState {
@@ -52,28 +35,16 @@ pub struct PenState {
     pub pressure: f64,
 }
 
-#[derive(Default, Clone)]
-pub struct WindowState {
-    pub pos: egui::Pos2,
-    // pub ppp: f32, // pixels_per_point
-}
 impl App {
     fn default(icons: Icons) -> Self {
+
+        let storage = Storage::new();
         Self {
-            storage: Storage::new(),
-            state: State::default(),
-            icons: icons,
+            storage:storage,
+            state: State::default(storage, icons),
             window_state: Arc::new(Mutex::new(WindowState::default())),
             stylet_manager: StyletManager::default(),
             input_manager: FingerManager::default(),
-            x_screen_size: 1,
-            y_screen_size: 1,
-            // last_pen_state: None,
-            // clicks: vec![],
-            ppp: 1.,
-            debug_info: DebugInfo::default(),
-            nbr_redraw: 0,
-            errors: vec![],
         }
     }
     // Called once before the first frame.
@@ -116,22 +87,6 @@ impl App {
         }
     }
 
-    pub fn user_opened_project(&mut self, path: PathBuf) {
-        println!("Opened");
-        println!("path: {:?}", path);
-        let res = self
-            .state
-            .opened_projects
-            .load_fastnote_project(path.clone());
-        if let Err(err) = res {
-            println!("Not able to load path ! {:?}", path);
-            // self.push_minute_error(ui, message);
-            self.push_unsafe_minute_error(format!(
-                "Not able to load path {:?} because of {:?}",
-                path, err
-            ));
-        }
-    }
 
     pub fn user_created_project(&mut self, new_project_modal_window: &NewProjectModalWindow) {
         let dialog = new_project_modal_window;
@@ -197,37 +152,9 @@ impl App {
             }
         });
     }
-    pub fn reload_current_project(&mut self) {
-        self.state.opened_projects =
-            crate::projects::opened_projects::OpenedProjectsManager::default();
-    }
 
     /// Ajoute une erreur qui dure X secondes
-    pub fn push_error(&mut self, ui: &egui::Ui, message: impl Into<String>, seconds: f64) {
-        self.errors
-            .push(DisplayError::new(message, Duration::from_secs_f64(seconds)));
-        ui.request_repaint_after_secs(seconds as f32);
-    }
 
-    pub fn push_instant_error(&mut self, message: impl Into<String>) {
-        self.errors
-            .push(DisplayError::new(message, Duration::from_secs_f64(0.)));
-    }
-    pub fn push_minute_error(&mut self, ui: &egui::Ui, message: impl Into<String>) {
-        self.errors
-            .push(DisplayError::new(message, Duration::from_secs_f64(60.)));
-        ui.request_repaint_after_secs(60.);
-    }
-
-    pub fn push_unsafe_minute_error(&mut self, message: impl Into<String>) {
-        self.errors
-            .push(DisplayError::new(message, Duration::from_secs_f64(60.)));
-    }
-
-    /// Nettoie les erreurs expirées
-    pub fn cleanup_errors(&mut self) {
-        self.errors.retain(|e| e.is_active());
-    }
 
     pub fn open_page(&mut self, path: PathBuf) {
         self.state.gpu_view.top_left = Pos2::ZERO;

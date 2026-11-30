@@ -1,19 +1,10 @@
 use std::path::PathBuf;
 
 use eframe::egui;
+use fastnote_domain::modal_window::NewProjectModalWindow;
 
-use crate::app::App;
 
 
-impl Default for NewProjectModalWindow {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            color: egui::Color32::BLUE,
-            path: PathBuf::new(),
-        }
-    }
-}
 pub fn draw_new_project_modal_window(
     ui: &egui::Ui,
     app: &mut App,

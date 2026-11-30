@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use eframe::egui::Color32;
 
@@ -72,13 +72,14 @@ impl OpenedProjectsManager {
         Ok(())
     }
 
-    // pub fn load_fastnote_project(self: &mut Self, path: PathBuf) -> anyhow::Result<()> {
-    //     // let project = FastnoteProject::load(path)?;
-    //     let project = self.storage.load_project(&path)?;
-    //     self.projects.push(project);
-    //     // self.save_opened_project_manager();
-    //     Ok(())
-    // }
+    pub fn load_fastnote_project(self: &mut Self, storage: SharedStorage, path: &Path) -> anyhow::Result<()> {
+        // let project = FastnoteProject::load(path)?;
+        // let project = self.storage.load_project(&path)?;
+        let project = storage.load_project(path)?;
+        self.projects.push(project);
+        // self.save_opened_project_manager();
+        Ok(())
+    }
     //
     // pub fn unload_fastnote_project_from_path(self: &mut Self, path: PathBuf) {
     //     self.projects.retain(|f| {

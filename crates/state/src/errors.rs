@@ -25,3 +25,15 @@ impl DisplayError {
         self.created_at.elapsed() < self.duration
     }
 }
+
+
+impl DebugInfo {
+    pub fn push(&mut self, msg: impl Into<String>) {
+        self.lines.push(msg.into());
+    }
+}
+
+#[derive(Default)]
+pub struct DebugInfo {
+    pub lines: Vec<String>,
+}

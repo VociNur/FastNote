@@ -1,6 +1,7 @@
 use bytemuck::{Pod, Zeroable};
 use eframe::egui::{self, Color32, Rect};
 use fastnote_domain::{geometry::color_to_rgb, model::region::CHUNKS_PER_REGION_X};
+use fastnote_state::state::State;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -52,9 +53,9 @@ pub fn chunk_color(rx: i32, ry: i32, chunk_index: usize) -> Color32 {
     COLORS[idx]
 }
 
-pub fn draw_gpu(ui: &mut egui::Ui, app: &mut App, rect: Rect) {
-    let top_left_pos = app.state.gpu_view.top_left.clone();
-    let Some(loaded_page) = &mut app.state.loaded_page else {
+pub fn draw_gpu(ui: &mut egui::Ui, state: &mut State, rect: Rect) {
+    let top_left_pos = state.gpu_view.top_left.clone();
+    let Some(loaded_page) = &mut state.loaded_page else {
         return;
     };
     let mut finished_points: Vec<GpuPoint> = vec![];
@@ -103,7 +104,7 @@ pub fn draw_gpu(ui: &mut egui::Ui, app: &mut App, rect: Rect) {
         current_points.push(GpuPoint {
             pos: [p.pos.x, p.pos.y],
             pressure: p.pressure as f32,
-            color: color_to_rgb(&app.state.color_palette.pen.color),
+            color: color_to_rgb(&state.color_palette.pen.color),
             is_last: if j == loaded_page.current_stroke.len() - 1 {
                 1
             } else {
@@ -123,15 +124,16 @@ pub fn draw_gpu(ui: &mut egui::Ui, app: &mut App, rect: Rect) {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_millis();
-    app.debug_info.push(format!("time {}", now));
-    app.debug_info.push(format!("nbr_points {}", nbr_point));
-    app.debug_info.push(format!("nbr_strokes {}", nbr_stroke));
-    app.debug_info.push(format!(
+    state.debug_info.push(format!("time {}", now));
+    state.debug_info.push(format!("nbr_points {}", nbr_point));
+    state.debug_info.push(format!("nbr_strokes {}", nbr_stroke));
+    state.debug_info.push(format!(
         "nbr_points_current_stroke {}",
         nbr_point_current_stroke
     ));
-    app.debug_info
-        .push(format!("nbr redraw finished stroke {}", app.nbr_redraw));
+    state
+        .debug_info
+        .push(format!("nbr redraw finished stroke {}", state.nbr_redraw));
     let mut subdivision = 10; //en général on va en prendre 10 c’est bien
     while subdivision > 2 && subdivision * nbr_point > 35_000 {
         subdivision -= 1;
@@ -149,7 +151,7 @@ pub fn draw_gpu(ui: &mut egui::Ui, app: &mut App, rect: Rect) {
             redraw_finished: true, //redraw_finished,
             nbr_stroke,
             canvas_size: rect.size(),
-            gpu_view: app.state.gpu_view.clone(),
+            gpu_view: state.gpu_view.clone(),
             subdivision,
             clear_buffer_finished,
             clear_buffer_current,

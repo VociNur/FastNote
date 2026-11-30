@@ -2,51 +2,49 @@ use std::path::PathBuf;
 
 use eframe::egui::{self, Color32};
 
-use crate::{
-    app::App,
-    get_working_path,
-    paths::PROJECT_DEFAULT_FOLDER,
-    // projects::tree_order::{save_order, sorted_entries},
-    projects::fastnote_project::{
-        FastnoteFile, FastnoteFolder, FastnoteProject, FolderEntry, ItemType,
-    },
-    state::MenuMode,
-    ui::modal_windows::create_project_modal_window::NewProjectModalWindow,
-};
 use egui::RichText;
+use fastnote_domain::{
+    modal_window::{ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewProjectModalWindow},
+    model::{
+        fastnote_file::FastnoteFile, fastnote_folder::FastnoteFolder, fastnote_folderentry::FolderEntry, fastnote_project::{FastnoteProject, ItemType}
+    },
+};
+use fastnote_state::state::{MenuMode, State};
 
-pub fn draw_left(ui: &mut egui::Ui, app: &mut App) {
+use crate::modal_windows;
+
+pub fn draw_left(ui: &mut egui::Ui, state: &mut State) {
     egui::Panel::left("left_panel")
         .resizable(true)
         .show(ui, |ui| {
             //.frame(egui::Frame{fill: Color32::fromrgb(255, 0, 0), ..Default..default()})
-            match app.state.get_menu() {
-                MenuMode::File => draw_file_menu_left(ui, app),
-                _ => draw_home_menu_left(ui, app),
+            match state.get_menu() {
+                MenuMode::File => draw_file_menu_left(ui, state),
+
+                _ => draw_home_menu_left(ui, state),
             }
         });
 
-    if app.state.show_left
-        && app.state.get_menu() != MenuMode::File
-        && !app.state.current_fastnote_file.is_none()
+    if state.show_left
+        && state.get_menu() != MenuMode::File
+        && !state.current_fastnote_file.is_none()
     {
         egui::Panel::left("left_panel_secondary")
             .resizable(true)
             .show(ui, |ui| {
-                draw_page_menu_left(ui, app);
+                draw_page_menu_left(ui, state);
             });
     }
     // Second panneau à gauche (comme OneNote)
 }
 
 //FILE
-pub fn draw_file_menu_middle(ui: &mut egui::Ui, app: &mut App) {
+pub fn draw_file_menu_middle(ui: &mut egui::Ui, state: &mut State) {
     let mut opt_to_remove = None;
     ui.vertical(|ui| {
-        for project in &mut app.state.opened_projects.projects {
+        for project in &mut state.opened_projects.projects {
             egui::Frame {
-                fill: app
-                    .state
+                fill: state
                     .theme
                     .ribbon_bg
                     .lerp_to_gamma(project.get_color(), project.get_color().intensity()),
@@ -74,7 +72,7 @@ pub fn draw_file_menu_middle(ui: &mut egui::Ui, app: &mut App) {
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let notebook_icon =
-                        egui::Image::new(&app.icons.notebook).fit_to_original_size(0.1);
+                        egui::Image::new(&state.icons.notebook).fit_to_original_size(0.1);
                     ui.add(notebook_icon);
                     // let text_pen =
                     //     RichText::new(project.get_name()).color(app.state.theme.ribbon_fg);
@@ -89,7 +87,7 @@ pub fn draw_file_menu_middle(ui: &mut egui::Ui, app: &mut App) {
                                 project.set_color(color).unwrap();
                             }
 
-                            let icon = egui::Image::new(&app.icons.cross_folder)
+                            let icon = egui::Image::new(&state.icons.cross_folder)
                                 .fit_to_exact_size(egui::vec2(24.0, 24.0));
                             let cross_button =
                                 ui.add_sized([24.0, 24.0], egui::Button::image(icon).frame(false));
@@ -103,7 +101,7 @@ pub fn draw_file_menu_middle(ui: &mut egui::Ui, app: &mut App) {
                             .unwrap_or(project.path.clone())
                             .to_string_lossy()
                             .to_string();
-                        let path_text = RichText::new(path_str).color(app.state.theme.ribbon_fg);
+                        let path_text = RichText::new(path_str).color(state.theme.ribbon_fg);
                         ui.label(path_text);
                     });
                 });
@@ -112,16 +110,16 @@ pub fn draw_file_menu_middle(ui: &mut egui::Ui, app: &mut App) {
     });
     if let Some(path_to_remove) = opt_to_remove {
         println!("Removeing project: {path_to_remove:?}");
-        app.state
+        state
             .opened_projects
             .unload_fastnote_project_from_path(path_to_remove);
     }
 }
-pub fn draw_file_menu_left(ui: &mut egui::Ui, app: &mut App) {
+pub fn draw_file_menu_left(ui: &mut egui::Ui, state: &mut State) {
     ui.vertical(|ui| {
         ui.add_space(10f32);
         let new_folder_icon =
-            egui::Image::new(&app.icons.plus).fit_to_exact_size(egui::vec2(32.0, 32.0));
+            egui::Image::new(&state.icons.plus).fit_to_exact_size(egui::vec2(32.0, 32.0));
         let new_folder_button = ui.add_sized(
             [32.0, 32.0],
             egui::Button::image(new_folder_icon).frame(false),
@@ -136,13 +134,12 @@ pub fn draw_file_menu_left(ui: &mut egui::Ui, app: &mut App) {
                     name: "".to_owned(),
                     color: Color32::BLACK,
                 };
-                app.state.modal_window =
-                    super::modal_windows::modal_window::ModalWindow::NewProject(dialog);
+                state.modal_window = ModalWindow::NewProject(dialog);
             }
         }
         ui.add_space(10f32);
         let open_folder_icon =
-            egui::Image::new(&app.icons.open_folder).fit_to_exact_size(egui::vec2(32.0, 32.0));
+            egui::Image::new(&state.icons.open_folder).fit_to_exact_size(egui::vec2(32.0, 32.0));
         let open_folder_button = ui.add_sized(
             [32.0, 32.0],
             egui::Button::image(open_folder_icon).frame(false),
@@ -152,13 +149,13 @@ pub fn draw_file_menu_left(ui: &mut egui::Ui, app: &mut App) {
             std::fs::create_dir_all(&path).ok();
 
             if let Some(path) = rfd::FileDialog::new().set_directory(path).pick_folder() {
-                app.user_opened_project(path);
+                state.user_opened_project(path);
             }
         }
 
         ui.add_space(10f32);
         let manage_icon =
-            egui::Image::new(&app.icons.open_folder).fit_to_exact_size(egui::vec2(32.0, 32.0));
+            egui::Image::new(&state.icons.open_folder).fit_to_exact_size(egui::vec2(32.0, 32.0));
         let manage_button =
             ui.add_sized([32.0, 32.0], egui::Button::image(manage_icon).frame(false));
         if manage_button.clicked() {
@@ -195,7 +192,7 @@ pub fn draw_file_menu_left(ui: &mut egui::Ui, app: &mut App) {
 }
 
 //HOME
-pub fn draw_home_menu_left(ui: &mut egui::Ui, app: &mut App) {
+pub fn draw_home_menu_left(ui: &mut egui::Ui, state: &mut State) {
     // let projects_manager = app.state.opened_projects.clone();
     // egui::ScrollArea::vertical().show(ui, |ui| {
     //     projects_manager
@@ -206,16 +203,16 @@ pub fn draw_home_menu_left(ui: &mut egui::Ui, app: &mut App) {
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            show_notebooks(ui, app);
+            show_notebooks(ui, state);
         });
 }
-pub fn show_notebooks(ui: &mut egui::Ui, app: &mut App) {
+pub fn show_notebooks(ui: &mut egui::Ui, state: &mut State) {
     let mut flat = Vec::new();
-    for project in app.state.opened_projects.clone().projects.iter() {
+    for project in state.opened_projects.clone().projects.iter() {
         flatten_project(project, &mut flat);
     }
     // println!("flatten {}", flat.len());
-    draw_tree(ui, &mut flat, app);
+    draw_tree(ui, &mut flat, state);
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -268,39 +265,40 @@ fn flatten_folder_entries(entries: &Vec<FolderEntry>, depth: usize, out: &mut Ve
     }
 }
 
-pub fn toggle_item_open(app: &mut App, item: &FlatNode) {
+pub fn toggle_item_open(state: &mut State, item: &FlatNode) {
     match item.kind {
         ItemType::Project => {
-            if let Some(project) = find_project_mut(app, item.path.clone()) {
+            if let Some(project) = find_project_mut(state, item.path.clone()) {
                 project.manifest.is_open = !project.manifest.is_open;
-                let response_save = project.save();
+                let response_save = state.storage.save_project_file(&project);
+
                 if let Err(err) = response_save {
-                    app.push_unsafe_minute_error(err.to_string());
+                    state.push_unsafe_minute_error(err.to_string());
                 }
             }
         }
         ItemType::Folder => {
-            if let Some(folder) = find_folder_mut(app, item.path.clone()) {
+            if let Some(folder) = find_folder_mut(state, item.path.clone()) {
                 folder.manifest.is_open = !folder.manifest.is_open;
-                let response_save = folder.save();
+                let response_save = state.storage.save_folder_file(&folder);
                 if let Err(err) = response_save {
-                    app.push_unsafe_minute_error(err.to_string());
+                    state.push_unsafe_minute_error(err.to_string());
                 }
             }
         }
-        ItemType::File => app.state.current_fastnote_file = Some(item.path.clone()),
+        ItemType::File => state.current_fastnote_file = Some(item.path.clone()),
         _ => {}
     }
 }
-pub fn find_project_mut(app: &mut App, path: PathBuf) -> Option<&mut FastnoteProject> {
-    app.state
+pub fn find_project_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteProject> {
+    state
         .opened_projects
         .projects
         .iter_mut()
         .find(|p| p.path == path)
 }
-fn find_folder_mut(app: &mut App, path: PathBuf) -> Option<&mut FastnoteFolder> {
-    for project in &mut app.state.opened_projects.projects {
+fn find_folder_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteFolder> {
+    for project in &mut state.opened_projects.projects {
         if let Some(folder) = find_folder_rec(&mut project.children, path.clone()) {
             return Some(folder);
         }
@@ -324,8 +322,8 @@ fn find_folder_rec(entries: &mut Vec<FolderEntry>, path: PathBuf) -> Option<&mut
     }
     None
 }
-fn find_file_mut(app: &mut App, path: PathBuf) -> Option<&mut FastnoteFile> {
-    for project in &mut app.state.opened_projects.projects {
+fn find_file_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteFile> {
+    for project in &mut state.opened_projects.projects {
         if let Some(file) = find_file_rec(&mut project.children, path.clone()) {
             return Some(file);
         }
@@ -451,35 +449,33 @@ pub fn draw_tree(ui: &mut egui::Ui, flat: &mut Vec<FlatNode>, app: &mut App) {
         // let new_parent = flat[new_index].parent_path.clone();
     }
 }
-pub fn create_fastnote_folder(path: PathBuf, app: &mut App) {
-    app.state.modal_window = super::modal_windows::modal_window::ModalWindow::NewFolder(
+pub fn create_fastnote_folder(path: PathBuf, state: &mut State) {
+    state.modal_window =
+        ModalWindow::NewFolder(NewFolderModalWindow::new(path))
+}
+pub fn create_fastnote_file(path: PathBuf, state: &mut State) {
+    state.modal_window =
+        ModalWindow::NewFile(NewFileModalWindow::new(path))
+}
+pub fn rename_fastnote(path: PathBuf, state: &mut State) {
+    state.modal_window = ModalWindow::Rename(
+        fastnote_domain::modal_window::RenameModalWindow(path),
+    )
+}
+pub fn delete_fastnote(path: PathBuf, state: &mut State) {
+    state.modal_window = ModalWindow::NewFolder(
         super::modal_windows::new_folder_modal_window::NewFolderModalWindow::new(path),
     )
 }
-pub fn create_fastnote_file(path: PathBuf, app: &mut App) {
-    app.state.modal_window = super::modal_windows::modal_window::ModalWindow::NewFile(
-        super::modal_windows::new_file_modal_window::NewFileModalWindow::new(path),
-    )
-}
-pub fn rename_fastnote(path: PathBuf, app: &mut App) {
-    app.state.modal_window = super::modal_windows::modal_window::ModalWindow::Rename(
-        super::modal_windows::rename_modal_window::RenameModalWindow::new(path),
-    )
-}
-pub fn delete_fastnote(path: PathBuf, app: &mut App) {
-    app.state.modal_window = super::modal_windows::modal_window::ModalWindow::NewFolder(
-        super::modal_windows::new_folder_modal_window::NewFolderModalWindow::new(path),
-    )
-}
-pub fn draw_page_menu_left(ui: &mut egui::Ui, app: &mut App) {
+pub fn draw_page_menu_left(ui: &mut egui::Ui, state: &mut State) {
     // On récupère juste le path du fichier
-    let Some(path_file) = app.state.current_fastnote_file.clone() else {
+    let Some(path_file) = state.current_fastnote_file.clone() else {
         return;
     };
 
     // On récupère le fichier (emprunt mutable court)
-    let Some(file) = find_file_mut(app, path_file.clone()) else {
-        app.push_minute_error(ui, "Could not load file for left page menu.");
+    let Some(file) = find_file_mut(state, path_file.clone()) else {
+        state.push_minute_error(ui, "Could not load file for left page menu.");
         return;
     };
 
@@ -507,14 +503,13 @@ pub fn draw_page_menu_left(ui: &mut egui::Ui, app: &mut App) {
             // Bouton + Page (juste un print)
             if ui.button("+ Page").clicked() {
                 println!("(DEBUG) Create page");
-                app.state.modal_window =
-                    crate::ui::modal_windows::modal_window::ModalWindow::NewPage(
-                        crate::ui::modal_windows::new_page_modal_window::NewPageModalWindow {
-                            parent: app.state.current_fastnote_file.clone().unwrap(),
-                            folder_name: "".to_owned(),
-                            display_name: "".to_owned(),
-                        },
-                    )
+                app.state.modal_window = modal_windows::modal_window::ModalWindow::NewPage(
+                    modal_windows::new_page_modal_window::NewPageModalWindow {
+                        parent: app.state.current_fastnote_file.clone().unwrap(),
+                        folder_name: "".to_owned(),
+                        display_name: "".to_owned(),
+                    },
+                )
             }
 
             // Bouton + Page (juste un print)
@@ -546,7 +541,7 @@ pub fn draw_page_menu_left(ui: &mut egui::Ui, app: &mut App) {
                         if response.clicked() {
                             println!("(DEBUG) Opening page: {}", name);
                             // app.state.current_fastnote_page = Some(path.clone());
-                            app.open_page(path.clone());
+                            state.open_page(path.clone());
                         }
 
                         // Clic droit → print
@@ -575,8 +570,8 @@ pub fn draw_page_menu_left(ui: &mut egui::Ui, app: &mut App) {
             //
             //
             //Over file, permit to drop the last one
-            let Some(file) = find_file_mut(app, path_file.clone()) else {
-                app.push_minute_error(ui, "Could not load file for left page menu.");
+            let Some(file) = find_file_mut(state, path_file.clone()) else {
+                state.push_minute_error(ui, "Could not load file for left page menu.");
                 return;
             };
             file.manifest.order = pages.into_iter().map(|(_, n)| n).collect();

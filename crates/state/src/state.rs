@@ -1,7 +1,6 @@
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 
 use eframe::egui::{self, Pos2, Rect};
-use egui::Context;
 use fastnote_domain::{
     modal_window::ModalWindow,
     model::{
@@ -12,7 +11,18 @@ use fastnote_domain::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{gpu_view::GpuView, themes::ThemeData};
+use crate::{
+    errors::{DebugInfo, DisplayError},
+    gpu_view::GpuView,
+    icons::Icons,
+    themes::ThemeData,
+};
+
+#[derive(Default, Clone)]
+pub struct WindowState {
+    pub pos: egui::Pos2,
+    // pub ppp: f32, // pixels_per_point
+}
 
 #[derive(PartialEq, PartialOrd, Clone, Copy, Deserialize, Serialize)]
 pub enum MenuMode {
@@ -46,6 +56,7 @@ impl MenuMode {
 pub struct State {
     menu_mode: MenuMode,
     pub theme: ThemeData,
+    pub icons: Icons,
 
     pub top_level_rect_egui: Option<Rect>,
     pub gpu_rect_egui: Option<Rect>,
@@ -73,20 +84,31 @@ pub struct State {
 
     pub start_pos_touchpad_pix: Option<Pos2>,
     pub current_pos_touchpad_pix: Option<Pos2>,
+
+    pub x_screen_size: u32,
+    pub y_screen_size: u32,
+    pub ppp: f32,
+
+    pub debug_info: DebugInfo,
+    pub nbr_redraw: u32,
+    pub errors: Vec<DisplayError>,
+    pub storage: SharedStorage,
 }
 
 impl State {
-    fn load(storage: SharedStorage) -> Self {
+    fn load(storage: SharedStorage, icons: Icons) -> Self {
         let color_palette = storage
             .load_color_palette_file()
             .unwrap_or(ColorPalette::default());
         Self {
             top_level_rect_pix: None,
             gpu_rect_pix: None,
+            storage: storage.clone(),
             top_level_rect_egui: None,
             gpu_rect_egui: None,
             menu_mode: MenuMode::File,
             theme: ThemeData::default(),
+            icons: icons,
             show_left: true,
             color_palette: color_palette,
             // file_tree: FileTreeState::default(),
@@ -104,6 +126,14 @@ impl State {
             app_have_focus: false,
             start_pos_touchpad_pix: None,
             current_pos_touchpad_pix: None,
+            x_screen_size: 1,
+            y_screen_size: 1,
+            // last_pen_state: None,
+            // clicks: vec![],
+            ppp: 1.,
+            debug_info: DebugInfo::default(),
+            nbr_redraw: 0,
+            errors: vec![],
         }
     }
 }
@@ -130,5 +160,47 @@ impl State {
                 self.loaded_page = Some(loaded_page);
             }
         }
+    }
+    pub fn reload_current_project(&mut self) {
+        self.opened_projects = OpenedProjectsManager::load(self.storage.clone());
+    }
+    pub fn user_opened_project(&mut self, path: PathBuf) {
+        println!("Opened");
+        println!("path: {:?}", path);
+        let res = self
+            .opened_projects
+            .load_fastnote_project(self.storage.clone(), &path.clone());
+        if let Err(err) = res {
+            println!("Not able to load path ! {:?}", path);
+            // self.push_minute_error(ui, message);
+            self.push_unsafe_minute_error(format!(
+                "Not able to load path {:?} because of {:?}",
+                path, err
+            ));
+        }
+    }
+    pub fn push_error(&mut self, ui: &egui::Ui, message: impl Into<String>, seconds: f64) {
+        self.errors
+            .push(DisplayError::new(message, Duration::from_secs_f64(seconds)));
+        ui.request_repaint_after_secs(seconds as f32);
+    }
+
+    pub fn push_instant_error(&mut self, message: impl Into<String>) {
+        self.errors
+            .push(DisplayError::new(message, Duration::from_secs_f64(0.)));
+    }
+    pub fn push_minute_error(&mut self, ui: &egui::Ui, message: impl Into<String>) {
+        self.errors
+            .push(DisplayError::new(message, Duration::from_secs_f64(60.)));
+        ui.request_repaint_after_secs(60.);
+    }
+
+    pub fn push_unsafe_minute_error(&mut self, message: impl Into<String>) {
+        self.errors
+            .push(DisplayError::new(message, Duration::from_secs_f64(60.)));
+    }
+    /// Nettoie les erreurs expirées
+    pub fn cleanup_errors(&mut self) {
+        self.errors.retain(|e| e.is_active());
     }
 }

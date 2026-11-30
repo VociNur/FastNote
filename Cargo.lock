@@ -1324,7 +1324,6 @@ dependencies = [
  "fastnote-input",
  "fastnote-io",
  "fastnote-state",
- "image",
 ]
 
 [[package]]
@@ -1382,6 +1381,7 @@ dependencies = [
  "eframe",
  "fastnote-domain",
  "fastnote-io",
+ "image",
  "serde",
 ]
 

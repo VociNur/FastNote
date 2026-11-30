@@ -1,33 +1,14 @@
 use std::path::PathBuf;
 
 use eframe::egui::{self, Color32};
+use fastnote_domain::modal_window::NewFileModalWindow;
+use fastnote_state::state::State;
 
-use crate::{
-    app::App, folder_exists, is_valid_folder_name, projects::fastnote_project::FastnoteFile, ui::modal_windows::modal_window::ModalWindow,
-};
-
-
-impl Default for NewFileModalWindow {
-    fn default() -> Self {
-        Self {
-            folder_name: String::new(),
-            display_name: String::new(),
-            parent: PathBuf::new(),
-        }
-    }
-}
-
-impl NewFileModalWindow {
-    pub fn new(parent: PathBuf) -> Self {
-        NewFileModalWindow {
-            folder_name: "".to_owned(),
-            display_name: "".to_owned(),
-            parent,
-        }
-    }
-}
-
-pub fn draw_new_file_modal_window(ui: &egui::Ui, app: &mut App, modal: &mut NewFileModalWindow) {
+pub fn draw_new_file_modal_window(
+    ui: &egui::Ui,
+    state: &mut State,
+    modal: &mut NewFileModalWindow,
+) {
     egui::Modal::new(egui::Id::new("new_file_modal")).show(ui, |ui| {
         ui.heading("Nouveau fichier");
         if modal.folder_name.is_empty() {

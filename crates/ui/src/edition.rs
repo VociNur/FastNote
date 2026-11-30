@@ -1,8 +1,8 @@
 use eframe::egui;
 use egui::Context;
+use fastnote_state::themes::ThemeData;
 
 
-use crate::themes::ThemeData;
 
 pub fn open_edition_mode(theme: &mut ThemeData, ctx: &Context, open: &mut bool){
     egui::Window::new("Edition")

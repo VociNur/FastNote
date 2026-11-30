@@ -1,21 +1,7 @@
 use eframe::egui;
+use fastnote_domain::modal_window::ModalWindow;
 
-use crate::{
-    app::App,
-    ui::modal_windows::{
-        create_project_modal_window::{draw_new_project_modal_window, NewProjectModalWindow},
-        new_file_modal_window::{draw_new_file_modal_window, NewFileModalWindow},
-        new_folder_modal_window::{draw_new_folder_modal_window, NewFolderModalWindow},
-        new_page_modal_window::{draw_new_page_modal_window, NewPageModalWindow},
-        rename_modal_window::{draw_rename_modal_window, RenameModalWindow},
-    },
-};
-
-impl ModalWindow {
-    pub fn take(&mut self) -> ModalWindow {
-        std::mem::replace(self, ModalWindow::Taken)
-    }
-}
+use crate::modal_windows::{create_project_modal_window::draw_new_project_modal_window, new_file_modal_window::draw_new_file_modal_window, new_folder_modal_window::draw_new_folder_modal_window, new_page_modal_window::draw_new_page_modal_window, rename_modal_window::draw_rename_modal_window};
 
 pub fn draw_modal_window(ui: &egui::Ui, app: &mut App) {
     let mut modal_window = app.state.modal_window.take();

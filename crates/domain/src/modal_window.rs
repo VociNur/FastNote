@@ -45,3 +45,65 @@ pub struct NewFolderModalWindow {
     pub folder_name: String,
     pub display_name: String,
 }
+
+impl ModalWindow {
+    pub fn take(&mut self) -> ModalWindow {
+        std::mem::replace(self, ModalWindow::Taken)
+    }
+}
+
+impl Default for NewProjectModalWindow {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            color: egui::Color32::BLUE,
+            path: PathBuf::new(),
+        }
+    }
+}
+impl Default for RenameModalWindow {
+    fn default() -> Self {
+        Self {
+            old_path: PathBuf::new(),
+            new_name: String::new(),
+        }
+    }
+}
+
+impl RenameModalWindow {
+    pub fn new(old_path: PathBuf) -> Self {
+        Self {
+            old_path,
+            new_name: "".to_owned(),
+        }
+    }
+}
+impl NewPageModalWindow {
+    pub fn new(parent: PathBuf) -> Self {
+        Self {
+            parent,
+            folder_name: String::new(),
+            display_name: String::new(),
+        }
+    }
+}
+
+impl Default for NewFileModalWindow {
+    fn default() -> Self {
+        Self {
+            folder_name: String::new(),
+            display_name: String::new(),
+            parent: PathBuf::new(),
+        }
+    }
+}
+impl NewFileModalWindow {
+    pub fn new(parent: PathBuf) -> Self {
+        NewFileModalWindow {
+            folder_name: "".to_owned(),
+            display_name: "".to_owned(),
+            parent,
+        }
+    }
+}
+

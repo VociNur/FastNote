@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use eframe::egui::{self};
+use fastnote_state::state::WindowState;
 use input::event::gesture::{GestureEventCoordinates, GesturePinchEventTrait};
 use input::event::pointer::PointerScrollEvent;
 use input::event::tablet_tool::TabletToolType;

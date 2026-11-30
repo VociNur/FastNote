@@ -1,29 +1,8 @@
-use std::path::PathBuf;
-
 use eframe::egui;
+use fastnote_domain::modal_window::{ModalWindow, RenameModalWindow};
+use fastnote_state::state::State;
 
-use crate::{app::App, ui::modal_windows::modal_window::ModalWindow};
-
-
-impl Default for RenameModalWindow {
-    fn default() -> Self {
-        Self {
-            old_path: PathBuf::new(),
-            new_name: String::new(),
-        }
-    }
-}
-
-impl RenameModalWindow {
-    pub fn new(old_path: PathBuf) -> Self {
-        Self {
-            old_path,
-            new_name: "".to_owned(),
-        }
-    }
-}
-
-pub fn draw_rename_modal_window(ui: &egui::Ui, app: &mut App, modal: &mut RenameModalWindow) {
+pub fn draw_rename_modal_window(ui: &egui::Ui, state: &mut State, modal: &mut RenameModalWindow) {
     egui::Modal::new(egui::Id::new("rename_modal")).show(ui, |ui| {
         ui.heading("Renommer");
 
@@ -41,13 +20,13 @@ pub fn draw_rename_modal_window(ui: &egui::Ui, app: &mut App, modal: &mut Rename
                 std::fs::rename(&modal.old_path, &new_path).ok();
 
                 // Reload du projet
-                app.reload_current_project();
+                state.reload_current_project();
 
-                app.state.modal_window = ModalWindow::None;
+                state.modal_window = ModalWindow::None;
             }
 
             if ui.button("Annuler").clicked() {
-                app.state.modal_window = ModalWindow::None;
+                state.modal_window = ModalWindow::None;
             }
         });
     });
