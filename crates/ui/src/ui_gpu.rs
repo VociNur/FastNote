@@ -1,4 +1,5 @@
 use eframe::egui;
+use fastnote_domain::geometry::rect_points_to_pixels;
 use fastnote_gpu::main_gpu::draw_gpu;
 use fastnote_state::state::State;
 

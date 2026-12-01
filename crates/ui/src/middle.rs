@@ -4,9 +4,15 @@ use eframe::egui::{self, Color32};
 
 use egui::RichText;
 use fastnote_domain::{
-    modal_window::{ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewPageModalWindow, NewProjectModalWindow, RenameModalWindow},
+    modal_window::{
+        ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewPageModalWindow,
+        NewProjectModalWindow, RenameModalWindow,
+    },
     model::{
-        fastnote_file::FastnoteFile, fastnote_folder::FastnoteFolder, fastnote_folderentry::FolderEntry, fastnote_project::{FastnoteProject, ItemType}
+        fastnote_file::FastnoteFile,
+        fastnote_folder::FastnoteFolder,
+        fastnote_folderentry::FolderEntry,
+        fastnote_project::{FastnoteProject, ItemType},
     },
 };
 use fastnote_state::state::{MenuMode, State};
@@ -110,7 +116,7 @@ pub fn draw_file_menu_middle(ui: &mut egui::Ui, state: &mut State) {
     });
     if let Some(path_to_remove) = opt_to_remove {
         println!("Removeing project: {path_to_remove:?}");
-        state
+        let res = state
             .opened_projects
             .unload_fastnote_project_from_path(path_to_remove);
     }
@@ -125,16 +131,17 @@ pub fn draw_file_menu_left(ui: &mut egui::Ui, state: &mut State) {
             egui::Button::image(new_folder_icon).frame(false),
         );
         if new_folder_button.clicked() {
-            let path = get_working_path().join(PROJECT_DEFAULT_FOLDER);
-            std::fs::create_dir_all(&path).ok();
-
-            if let Some(path) = rfd::FileDialog::new().set_directory(path).pick_folder() {
-                let dialog = NewProjectModalWindow {
-                    path,
-                    name: "".to_owned(),
-                    color: Color32::BLACK,
-                };
-                state.modal_window = ModalWindow::NewProject(dialog);
+            if let Ok(path) = state.storage.get_default_project_folder() {
+                if let Some(path) = rfd::FileDialog::new().set_directory(path).pick_folder() {
+                    let dialog = NewProjectModalWindow {
+                        path,
+                        name: "".to_owned(),
+                        color: Color32::BLACK,
+                    };
+                    state.modal_window = ModalWindow::NewProject(dialog);
+                }
+            } else {
+                todo!()
             }
         }
         ui.add_space(10f32);
@@ -145,11 +152,12 @@ pub fn draw_file_menu_left(ui: &mut egui::Ui, state: &mut State) {
             egui::Button::image(open_folder_icon).frame(false),
         );
         if open_folder_button.clicked() {
-            let path = get_working_path().join(PROJECT_DEFAULT_FOLDER);
-            std::fs::create_dir_all(&path).ok();
-
-            if let Some(path) = rfd::FileDialog::new().set_directory(path).pick_folder() {
-                state.user_opened_project(path);
+            if let Ok(path) = state.storage.get_default_project_folder() {
+                if let Some(path) = rfd::FileDialog::new().set_directory(path).pick_folder() {
+                    state.user_opened_project(path);
+                }
+            } else {
+                todo!();
             }
         }
 
@@ -159,12 +167,13 @@ pub fn draw_file_menu_left(ui: &mut egui::Ui, state: &mut State) {
         let manage_button =
             ui.add_sized([32.0, 32.0], egui::Button::image(manage_icon).frame(false));
         if manage_button.clicked() {
-            let path = get_working_path().join(PROJECT_DEFAULT_FOLDER);
-            std::fs::create_dir_all(&path).ok();
-
-            let res = std::process::Command::new("xdg-open").arg(&path).spawn();
-            if res.is_err() {
-                println!("Could not lauch xdg-open")
+            if let Ok(path) = state.storage.get_default_project_folder() {
+                let res = std::process::Command::new("xdg-open").arg(&path).spawn();
+                if res.is_err() {
+                    println!("Could not lauch xdg-open")
+                }
+            } else {
+                todo!();
             }
         }
         if open_folder_button.hovered() {
@@ -450,22 +459,16 @@ pub fn draw_tree(ui: &mut egui::Ui, flat: &mut Vec<FlatNode>, state: &mut State)
     }
 }
 pub fn create_fastnote_folder(path: PathBuf, state: &mut State) {
-    state.modal_window =
-        ModalWindow::NewFolder(NewFolderModalWindow::new(path))
+    state.modal_window = ModalWindow::NewFolder(NewFolderModalWindow::new(path))
 }
 pub fn create_fastnote_file(path: PathBuf, state: &mut State) {
-    state.modal_window =
-        ModalWindow::NewFile(NewFileModalWindow::new(path))
+    state.modal_window = ModalWindow::NewFile(NewFileModalWindow::new(path))
 }
 pub fn rename_fastnote(path: PathBuf, state: &mut State) {
-    state.modal_window = ModalWindow::Rename(
-        RenameModalWindow(path),
-    )
+    state.modal_window = ModalWindow::Rename(RenameModalWindow::new(path))
 }
 pub fn delete_fastnote(path: PathBuf, state: &mut State) {
-    state.modal_window = ModalWindow::NewFolder(
-        NewFolderModalWindow
-    )
+    state.modal_window = ModalWindow::NewFolder(NewFolderModalWindow::new(path))
 }
 pub fn draw_page_menu_left(ui: &mut egui::Ui, state: &mut State) {
     // On récupère juste le path du fichier
@@ -503,23 +506,17 @@ pub fn draw_page_menu_left(ui: &mut egui::Ui, state: &mut State) {
             // Bouton + Page (juste un print)
             if ui.button("+ Page").clicked() {
                 println!("(DEBUG) Create page");
-                state.modal_window = ModalWindow::NewPage(
-                    NewPageModalWindow {
-                        parent: state.current_fastnote_file.clone().unwrap(),
-                        folder_name: "".to_owned(),
-                        display_name: "".to_owned(),
-                    },
-                )
+                state.modal_window = ModalWindow::NewPage(NewPageModalWindow {
+                    parent: state.current_fastnote_file.clone().unwrap(),
+                    folder_name: "".to_owned(),
+                    display_name: "".to_owned(),
+                })
             }
 
             // Bouton + Page (juste un print)
             if ui.button("Reload Page").clicked() {
                 println!("(DEBUG) Reload page");
-                state
-                    .loaded_page
-                    .as_mut()
-                    .unwrap()
-                    .clear_buffer_finished = true;
+                state.loaded_page.as_mut().unwrap().clear_buffer_finished = true;
                 state.loaded_page.as_mut().unwrap().clear_buffer_current = true;
             }
         });

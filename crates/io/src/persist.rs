@@ -8,7 +8,7 @@ use std::{
 use crate::paths::PROJECT_DEFAULT_FOLDER;
 
 use chrono::{Local, NaiveDate};
-use flate2::{Compression, write::GzEncoder};
+use flate2::{write::GzEncoder, Compression};
 use tar::Builder;
 
 use crate::paths::SAVE_DEFAULT_FOLDER;
@@ -62,7 +62,7 @@ pub fn create_backup_notes_directory() -> anyhow::Result<()> {
 fn get_working_path() -> std::path::PathBuf {
     dirs::data_dir().unwrap_or_else(|| std::path::PathBuf::from("."))
 }
-fn get_last_save() -> Option<NaiveDate> {
+pub fn get_last_save() -> Option<NaiveDate> {
     let save_folder = get_working_path().join(SAVE_DEFAULT_FOLDER);
     if fs::create_dir_all(&save_folder).is_err() {
         return None;

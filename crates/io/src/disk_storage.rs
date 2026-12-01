@@ -12,6 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use crate::paths::PROJECT_DEFAULT_FOLDER;
 use crate::persist::my_load_json_data;
 use crate::{get_working_path, paths::OPENED_PROJECTS_FILE};
 
@@ -19,7 +20,7 @@ use crate::{get_working_path, paths::OPENED_PROJECTS_FILE};
 pub struct DiskStorage;
 
 impl DiskStorage {
-    fn new() -> DiskStorage {
+    pub fn new() -> DiskStorage {
         DiskStorage {}
     }
 }
@@ -274,5 +275,10 @@ impl Storage for DiskStorage {
         };
         s.update_page_order();
         Ok(s)
+    }
+    fn get_default_project_folder(&self) -> anyhow::Result<PathBuf> {
+        let path = get_working_path().join(PROJECT_DEFAULT_FOLDER);
+        std::fs::create_dir_all(&path).ok();
+        Ok(path)
     }
 }

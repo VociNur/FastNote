@@ -35,7 +35,7 @@ pub fn draw_draw_ribbon(ui: &mut egui::Ui, state: &mut State) {
         .show(ui, |ui| {
             ui.set_width(target_w);
             ui.set_height(30.);
-            ui.horizontal_wrd(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let style = ui.style_mut();
                 style.visuals.panel_fill = state.theme.ribbon_bg;
 

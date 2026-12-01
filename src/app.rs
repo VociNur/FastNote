@@ -1,21 +1,28 @@
 use chrono::Local;
 use eframe::egui::{self, Pos2};
+use fastnote_domain::{
+    geometry::rect_points_to_pixels,
+    storage::{SharedStorage, Storage},
+};
+use fastnote_input::stylet::{stylet_inputs::spawn_pen_thread, stylet_manager::StyletManager};
+use fastnote_io::{
+    disk_storage::DiskStorage,
+    persist::{create_backup_notes_directory, get_last_save},
+};
+use fastnote_state::{
+    icons::Icons,
+    state::{State, WindowState},
+};
+use fastnote_ui::{
+    edition::open_edition_mode,
+    ui::{draw_error_banner, draw_gui},
+};
 use std::{
     path::PathBuf,
+    rc::Rc,
     sync::{Arc, Mutex},
     time::Duration,
 };
-
-use crate::{
-    create_backup_notes_directory, edition::open_edition_mode, errors::DisplayError, get_last_save,
-    projects::loaded_page::LoadedPage, rect_points_to_pixels, state::State, ui::ui::draw_gui,
-};
-use crate::{event_managers::finger_manager::FingerManager, icons::Icons};
-use crate::{
-    stylet::stylet_inputs::spawn_pen_thread,
-    ui::modal_windows::create_project_modal_window::NewProjectModalWindow,
-};
-use crate::{stylet::stylet_manager::StyletManager, ui::ui::draw_error_banner};
 
 /// We derive Deserialize/Serialize so we can persist app state on shutdown.
 pub struct App {
@@ -27,7 +34,6 @@ pub struct App {
     // pub last_pen_state: Option<PenState>,
 }
 
-
 #[derive(Default, Clone)]
 pub struct PenState {
     pub pos: egui::Pos2,
@@ -37,11 +43,10 @@ pub struct PenState {
 
 impl App {
     fn default(icons: Icons) -> Self {
-
-        let storage = Storage::new();
+        let storage = Rc::new(DiskStorage::new());
         Self {
-            storage:storage,
-            state: State::default(storage, icons),
+            storage: storage,
+            state: State::load(storage, icons),
             window_state: Arc::new(Mutex::new(WindowState::default())),
             stylet_manager: StyletManager::default(),
             input_manager: FingerManager::default(),
@@ -52,8 +57,8 @@ impl App {
         let mut app = App::default(icons);
         let wgpu_state = cc.wgpu_render_state.as_ref().unwrap();
         println!("msaa samples: {:?}", wgpu_state.target_format);
-        app.x_screen_size = width;
-        app.y_screen_size = height;
+        app.state.x_screen_size = width;
+        app.state.y_screen_size = height;
         spawn_pen_thread(
             Arc::clone(&app.window_state),
             Arc::clone(&app.stylet_manager.events),
@@ -85,17 +90,6 @@ impl App {
                 println!("{:?}", err);
             }
         }
-    }
-
-
-    pub fn user_created_project(&mut self, new_project_modal_window: &NewProjectModalWindow) {
-        let dialog = new_project_modal_window;
-        let err = self.state.opened_projects.create_blank_project(
-            dialog.path.clone().join(dialog.name.clone()),
-            dialog.name.clone(),
-            dialog.color,
-        );
-        println!("{:?}", err);
     }
 
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
@@ -148,18 +142,12 @@ impl App {
             for event in &i.events {
                 // println!("Event : {:?}", event);
                 self.input_manager
-                    .manage_events(&mut self.state, event.clone(), self.ppp);
+                    .manage_events(&mut self.state, event.clone(), self.state.ppp);
             }
         });
     }
 
-    /// Ajoute une erreur qui dure X secondes
-
-
-    pub fn open_page(&mut self, path: PathBuf) {
-        self.state.gpu_view.top_left = Pos2::ZERO;
-        self.state.loaded_page = Some(LoadedPage::new(path));
-    }
+    // / Ajoute une erreur qui dure X secondes
 }
 
 impl eframe::App for App {
@@ -178,14 +166,14 @@ impl eframe::App for App {
         self.state.top_level_rect_pix = Some(pixel_rect);
 
         // println!("viewport {}", ViewportId::ROOT);
-        self.debug_info.lines = vec![];
+        self.state.debug_info.lines = vec![];
         // ui.ctx().set_cursor_icon(self.state.cursor_icon);
         // println!("{}", self.stylet_manager.stylet.pressed);
 
         let mut visuals = egui::Visuals::dark();
         visuals.panel_fill = egui::Color32::from_rgb(77, 79, 83);
         ui.ctx().set_visuals(visuals);
-        draw_gui(ui, self);
+        draw_gui(ui, &mut self.state);
         if self.state.edition_open {
             open_edition_mode(
                 &mut self.state.theme,
@@ -196,16 +184,16 @@ impl eframe::App for App {
 
         //Error
         // I’m not sure about how timed errors would act.
-        let cpy = std::mem::take(&mut self.errors);
+        let cpy = std::mem::take(&mut self.state.errors);
         for (j, error) in cpy.into_iter().enumerate() {
             draw_error_banner(ui, &error.message, j);
             if error.is_active() {
-                self.errors.push(error);
+                self.state.errors.push(error);
             }
         }
 
         //Debug
-        self.ppp = ui.pixels_per_point();
+        self.state.ppp = ui.pixels_per_point();
         egui::Window::new("Debug Panel")
             .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-10.0, 10.0))
             .collapsible(false)
@@ -217,7 +205,7 @@ impl eframe::App for App {
                 ui.visuals_mut().panel_fill = egui::Color32::from_black_alpha(180);
 
                 ui.vertical(|ui| {
-                    for line in &self.debug_info.lines {
+                    for line in &self.state.debug_info.lines {
                         ui.label(line);
                     }
                 });

@@ -46,13 +46,14 @@ impl OpenedProjectsManager {
     }
 
     //devrait save ses fils ?
-    pub fn save(&mut self) {
+    pub fn save(&mut self) -> anyhow::Result<()> {
         let data: Vec<PathBuf> = self
             .projects
             .iter()
             .map(|p| p.path.clone())
             .collect::<Vec<PathBuf>>();
-        self.storage.save_open_projects_file(&data);
+        self.storage.save_open_projects_file(&data)?;
+        Ok(())
     }
 
     pub fn create_blank_project(
@@ -72,7 +73,11 @@ impl OpenedProjectsManager {
         Ok(())
     }
 
-    pub fn load_fastnote_project(self: &mut Self, storage: SharedStorage, path: &Path) -> anyhow::Result<()> {
+    pub fn load_fastnote_project(
+        self: &mut Self,
+        storage: SharedStorage,
+        path: &Path,
+    ) -> anyhow::Result<()> {
         // let project = FastnoteProject::load(path)?;
         // let project = self.storage.load_project(&path)?;
         let project = storage.load_project(path)?;
@@ -81,14 +86,15 @@ impl OpenedProjectsManager {
         Ok(())
     }
     //
-    // pub fn unload_fastnote_project_from_path(self: &mut Self, path: PathBuf) {
-    //     self.projects.retain(|f| {
-    //         f.path.canonicalize().is_ok()
-    //             && path.canonicalize().is_ok()
-    //             && f.path.canonicalize().unwrap() != path.canonicalize().unwrap()
-    //     });
-    //     self.save();
-    // }
+    pub fn unload_fastnote_project_from_path(self: &mut Self, path: PathBuf) -> anyhow::Result<()> {
+        self.projects.retain(|f| {
+            f.path.canonicalize().is_ok()
+                && path.canonicalize().is_ok()
+                && f.path.canonicalize().unwrap() != path.canonicalize().unwrap()
+        });
+        self.save()?;
+        Ok(())
+    }
 
     // #[deprecated(since = "0.2.0", note = "use sm instead")]
     // pub fn load_opened_project_manager(&mut self) -> anyhow::Result<()> {

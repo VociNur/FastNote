@@ -27,7 +27,7 @@ pub fn draw_menu(ui: &mut egui::Ui, state: &mut State) {
 
             if ui.add(button).clicked() {
                 //.fill(color)
-                state.set_menu(menu_mode, ui.ctx());
+                state.set_menu(menu_mode);
             }
         }
         // egui::widgets::global_theme_preference_buttons(ui);

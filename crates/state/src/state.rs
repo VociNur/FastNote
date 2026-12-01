@@ -2,7 +2,7 @@ use std::{path::PathBuf, time::Duration};
 
 use eframe::egui::{self, Pos2, Rect};
 use fastnote_domain::{
-    modal_window::ModalWindow,
+    modal_window::{ModalWindow, NewProjectModalWindow},
     model::{
         fastnote_project_manager::OpenedProjectsManager, loaded_page::LoadedPage,
         pen::color_palette::ColorPalette,
@@ -96,7 +96,7 @@ pub struct State {
 }
 
 impl State {
-    fn load(storage: SharedStorage, icons: Icons) -> Self {
+    pub fn load(storage: SharedStorage, icons: Icons) -> Self {
         let color_palette = storage
             .load_color_palette_file()
             .unwrap_or(ColorPalette::default());
@@ -139,14 +139,13 @@ impl State {
 }
 
 impl State {
-    // pub fn set_menu(&mut self, menu: MenuMode, ctx: &Context) {
-    //     if menu == MenuMode::Edition {
-    //         self.edition_open = true;
-    //         open_edition_mode(&mut self.theme, ctx, &mut self.edition_open);
-    //     } else {
-    //         self.menu_mode = menu
-    //     }
-    // }
+    pub fn set_menu(&mut self, menu: MenuMode) {
+        if menu == MenuMode::Edition {
+            self.edition_open = true;
+        } else {
+            self.menu_mode = menu
+        }
+    }
     pub fn get_menu(&self) -> MenuMode {
         self.menu_mode
     }
@@ -202,5 +201,20 @@ impl State {
     /// Nettoie les erreurs expirées
     pub fn cleanup_errors(&mut self) {
         self.errors.retain(|e| e.is_active());
+    }
+    pub fn open_page(&mut self, path: PathBuf) -> anyhow::Result<()> {
+        self.gpu_view.top_left = Pos2::ZERO;
+        // self.loaded_page = Some(self.storage.load_page_file(&path)?);
+        self.loaded_page = Some(LoadedPage::new(self.storage.clone(), path));
+        Ok(())
+    }
+    pub fn user_created_project(&mut self, new_project_modal_window: &NewProjectModalWindow) {
+        let dialog = new_project_modal_window;
+        let err = self.opened_projects.create_blank_project(
+            dialog.path.clone().join(dialog.name.clone()),
+            dialog.name.clone(),
+            dialog.color,
+        );
+        println!("{:?}", err);
     }
 }

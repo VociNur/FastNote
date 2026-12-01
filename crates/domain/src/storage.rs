@@ -42,6 +42,8 @@ pub trait Storage: std::fmt::Debug {
 
     fn load_open_projects_file(&self) -> anyhow::Result<Vec<PathBuf>>;
     fn save_open_projects_file(&self, path_list: &[PathBuf]) -> anyhow::Result<()>;
+
+    fn get_default_project_folder(&self) ->anyhow::Result<PathBuf>;
 }
 
 pub type SharedStorage = Rc<dyn Storage>;

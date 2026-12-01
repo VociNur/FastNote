@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::Result;
 use egui;
@@ -73,7 +73,7 @@ impl FastnoteProject {
             children: vec![],
             storage: storage.clone(),
         };
-        storage.save_project_file(&project);
+        storage.save_project_file(&project)?;
         Ok(project)
     }
 

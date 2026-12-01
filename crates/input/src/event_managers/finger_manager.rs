@@ -1,6 +1,5 @@
 use eframe::egui::{self, Event, Pos2, TouchId};
-
-use crate::state::State;
+use fastnote_state::state::State;
 
 #[derive(Clone)]
 pub struct Finger {
