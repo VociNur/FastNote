@@ -1,20 +1,20 @@
 use eframe::egui;
+use fastnote_gpu::main_gpu::draw_gpu;
+use fastnote_state::state::State;
 
-use crate::{app::App, gpu::main_gpu::draw_gpu, rect_points_to_pixels};
-
-pub fn draw_ui_gpu(ui: &mut egui::Ui, app: &mut App) {
-    if app.state.loaded_page.is_some() {
+pub fn draw_ui_gpu(ui: &mut egui::Ui, state: &mut State) {
+    if state.loaded_page.is_some() {
         egui::CentralPanel::default().show(ui, |ui| {
             let rect = ui.available_rect_before_wrap();
             let pixel_rect = rect_points_to_pixels(rect, ui.pixels_per_point());
-            app.state.gpu_rect_pix = Some(pixel_rect);
-            app.state.gpu_rect_egui = Some(rect);
+            state.gpu_rect_pix = Some(pixel_rect);
+            state.gpu_rect_egui = Some(rect);
 
             ui.painter().rect_filled(rect, 0.0, egui::Color32::WHITE);
             let painter = ui.painter();
 
-            let zoom = app.state.gpu_view.get_zoom();
-            let offset = app.state.gpu_view.top_left; // le décalage actuel
+            let zoom = state.gpu_view.get_zoom();
+            let offset = state.gpu_view.top_left; // le décalage actuel
 
             // Lignes horizontales tous les 50 pixels (dans l'espace canvas)
             let line_spacing = 50.0 * zoom / ui.pixels_per_point();
@@ -60,10 +60,9 @@ pub fn draw_ui_gpu(ui: &mut egui::Ui, app: &mut App) {
                 );
                 x += line_spacing / ui.pixels_per_point();
             }
-            if let (Some(start), Some(current)) = (
-                app.state.start_pos_touchpad_pix,
-                app.state.current_pos_touchpad_pix,
-            ) {
+            if let (Some(start), Some(current)) =
+                (state.start_pos_touchpad_pix, state.current_pos_touchpad_pix)
+            {
                 println!("draw a blue rectangle");
                 let selection = egui::Rect::from_two_pos(start, current);
 
@@ -80,7 +79,7 @@ pub fn draw_ui_gpu(ui: &mut egui::Ui, app: &mut App) {
                     egui::Color32::from_rgba_unmultiplied(0, 150, 255, 40), // bleu transparent
                 );
             }
-            draw_gpu(ui, app, rect);
+            draw_gpu(ui, state, rect);
             // -------------- DEBUG -----------
 
             // let strokes = app.state.current_file

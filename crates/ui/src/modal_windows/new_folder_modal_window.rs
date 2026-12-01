@@ -1,35 +1,17 @@
 use std::path::PathBuf;
 
 use eframe::egui::{self, Color32};
-
-use crate::{
-    app::App, folder_exists, is_valid_folder_name, projects::fastnote_project::FastnoteFolder,
-    ui::modal_windows::modal_window::ModalWindow,
+use fastnote_domain::{
+    modal_window::{ModalWindow, NewFolderModalWindow},
+    model::fastnote_folder::FastnoteFolder,
+    names::is_valid_folder_name,
 };
-
-impl Default for NewFolderModalWindow {
-    fn default() -> Self {
-        Self {
-            folder_name: String::new(),
-            display_name: String::new(),
-            parent: PathBuf::new(),
-        }
-    }
-}
-
-impl NewFolderModalWindow {
-    pub fn new(parent: PathBuf) -> Self {
-        NewFolderModalWindow {
-            folder_name: "".to_owned(),
-            display_name: "".to_owned(),
-            parent,
-        }
-    }
-}
+use fastnote_io::folder_exists;
+use fastnote_state::state::State;
 
 pub fn draw_new_folder_modal_window(
     ui: &egui::Ui,
-    app: &mut App,
+    state: &mut State,
     modal: &mut NewFolderModalWindow,
 ) {
     egui::Modal::new(egui::Id::new("new_folder_modal")).show(ui, |ui| {
@@ -39,10 +21,10 @@ pub fn draw_new_folder_modal_window(
             //osef pas d’erreur ici
         } else if !is_valid_folder_name(&modal.folder_name) {
             // draw_error_banner(ui, "Caractère non valide dans le nom de fichier");
-            app.push_instant_error("Caractère non valide dans le nom de fichier");
+            state.push_instant_error("Caractère non valide dans le nom de fichier");
         } else if folder_exists(&modal.parent, &modal.folder_name) {
             // draw_error_banner(ui, "Un fichier portant ce nom existe déjà");
-            app.push_instant_error("Un fichier portant ce nom existe déjà");
+            state.push_instant_error("Un fichier portant ce nom existe déjà");
         }
         ui.label("Nom du dossier :");
         let response = ui.text_edit_singleline(&mut modal.folder_name);
@@ -62,26 +44,27 @@ pub fn draw_new_folder_modal_window(
                     folder_path,
                     modal.folder_name.clone(),
                     Color32::BLUE,
+                    state.storage.clone(),
                 );
                 match folder_response {
                     Ok(file) => {
-                        let save_response = file.save();
+                        let save_response = state.storage.save_folder_file(&file);
                         if let Err(err) = save_response {
-                            app.push_instant_error(err.to_string());
+                            state.push_instant_error(err.to_string());
                         }
                     }
                     Err(err) => {
-                        app.push_instant_error(err.to_string());
+                        state.push_instant_error(err.to_string());
                     }
                 }
                 // Reload du projet
-                app.reload_current_project();
+                state.reload_current_project();
 
-                app.state.modal_window = ModalWindow::None;
+                state.modal_window = ModalWindow::None;
             }
 
             if ui.button("Annuler").clicked() {
-                app.state.modal_window = ModalWindow::None;
+                state.modal_window = ModalWindow::None;
             }
         });
     });

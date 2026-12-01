@@ -1,13 +1,14 @@
 use std::path::PathBuf;
 
 use eframe::egui;
-use fastnote_domain::modal_window::NewProjectModalWindow;
+use fastnote_domain::modal_window::{ModalWindow, NewProjectModalWindow};
+use fastnote_state::state::State;
 
 
 
 pub fn draw_new_project_modal_window(
     ui: &egui::Ui,
-    app: &mut App,
+    state: &mut State,
     new_project_modal_window: &mut NewProjectModalWindow,
 ) {
     egui::Modal::new(egui::Id::new("new_project_modal")).show(ui, |ui| {
@@ -25,11 +26,11 @@ pub fn draw_new_project_modal_window(
             let enter = response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
 
             if ui.button("Créer").clicked() || enter {
-                app.user_created_project(new_project_modal_window);
-                app.state.modal_window = super::modal_window::ModalWindow::None;
+                state.user_created_project(new_project_modal_window);
+                state.modal_window = ModalWindow::None;
             }
             if ui.button("Annuler").clicked() {
-                app.state.modal_window = super::modal_window::ModalWindow::None;
+                state.modal_window = ModalWindow::None;
             }
         });
     });

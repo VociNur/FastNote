@@ -107,3 +107,21 @@ impl NewFileModalWindow {
     }
 }
 
+impl NewFolderModalWindow {
+    pub fn new(parent: PathBuf) -> Self {
+        NewFolderModalWindow {
+            folder_name: "".to_owned(),
+            display_name: "".to_owned(),
+            parent,
+        }
+    }
+}
+impl Default for NewFolderModalWindow {
+    fn default() -> Self {
+        Self {
+            folder_name: String::new(),
+            display_name: String::new(),
+            parent: PathBuf::new(),
+        }
+    }
+}

@@ -46,10 +46,13 @@ pub fn draw_new_page_modal_window(
             if folder_exists(&modal.parent, &modal.folder_name) {
                 return;
             }
-            state.state.modal_window = ModalWindow::None;
-            let create_response =
-                create_fastnote_page(state.storage.clone(),
-                    &modal.parent, &modal.folder_name, &modal.display_name);
+            state.modal_window = ModalWindow::None;
+            let create_response = create_fastnote_page(
+                state.storage.clone(),
+                &modal.parent,
+                &modal.folder_name,
+                &modal.display_name,
+            );
             if let Err(err) = create_response {
                 state.push_unsafe_minute_error(format!(
                     "Could not create page: {}",
@@ -60,7 +63,7 @@ pub fn draw_new_page_modal_window(
         }
 
         if ui.button("Annuler").clicked() {
-            state.state.modal_window = ModalWindow::None;
+            state.modal_window = ModalWindow::None;
         }
     });
 }

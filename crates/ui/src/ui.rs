@@ -1,25 +1,18 @@
-use crate::{
-    app::App,
-    state::MenuMode,
-    ui::{
-        middle::{draw_file_menu_middle, draw_left},
-        modal_windows::modal_window::draw_modal_window,
-        top_bar::draw_top_bar,
-        ui_gpu::draw_ui_gpu,
-    },
-};
 use eframe::egui::{self};
+use fastnote_state::state::{MenuMode, State};
 
-pub fn draw_gui(ui: &mut egui::Ui, app: &mut App) {
-    draw_top_bar(ui, app);
-    draw_left(ui, app);
+use crate::{middle::{draw_file_menu_middle, draw_left}, modal_windows::modal_window::draw_modal_window, top_bar::draw_top_bar, ui_gpu::draw_ui_gpu};
+
+pub fn draw_gui(ui: &mut egui::Ui, state: &mut State) {
+    draw_top_bar(ui, state);
+    draw_left(ui, state);
     // println!("screen_rect: {:?}", ui.ctx().screen_rect());
     // println!("view_poirt: {:?}", ui.ctx().viewport_rect());
-    if app.state.get_menu() != MenuMode::File {
-        draw_ui_gpu(ui, app);
+    if state.get_menu() != MenuMode::File {
+        draw_ui_gpu(ui, state);
     } else {
         egui::CentralPanel::default().show(ui, |ui| {
-            draw_file_menu_middle(ui, app);
+            draw_file_menu_middle(ui, state);
         });
     }
     // Fond grisé qui bloque les clics sur le reste
@@ -27,7 +20,7 @@ pub fn draw_gui(ui: &mut egui::Ui, app: &mut App) {
     //
     //
 
-    draw_modal_window(ui, app)
+    draw_modal_window(ui, state)
 }
 
 pub fn draw_error_banner(ui: &egui::Ui, message: &str, line: usize) {
