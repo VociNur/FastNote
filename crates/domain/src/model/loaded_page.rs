@@ -121,7 +121,7 @@ impl LoadedPage {
     // ---------------------------------------------------------
     pub fn erase_at(&mut self, pos: Pos2, radius: f32) {
         println!("Would like to erase");
-        let regions_path = self.regions.regions_path.clone();
+        let regions_path = self.regions.page_path.clone();
 
         // Trouver région + chunk
         let rx = (pos.x / REGION_PIXEL_SIZE_X).floor() as i32;

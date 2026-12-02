@@ -27,8 +27,8 @@ impl DiskStorage {
     }
 }
 
-fn region_filename(region: &LoadedRegion) -> String {
-    format!("region_{}_{}.bin", region.rx, region.ry)
+fn region_filename(rx: i32, ry: i32) -> String {
+    format!("region_{}_{}.json", rx, ry)
 }
 
 impl DiskStorage {
@@ -56,7 +56,7 @@ impl Storage for DiskStorage {
     }
 
     fn create_dirs(&self, path: &Path) -> anyhow::Result<()> {
-        std::fs::create_dir_all(path);
+        std::fs::create_dir_all(path)?;
         Ok(())
     }
 
@@ -226,7 +226,9 @@ impl Storage for DiskStorage {
         regions_path: &Path,
         region: &fastnote_domain::model::region::LoadedRegion,
     ) -> anyhow::Result<()> {
-        let region_path = regions_path.join(region_filename(region));
+        let region_path = regions_path
+            .join("regions")
+            .join(region_filename(region.rx, region.ry));
         println!(
             "saving region {:?} {} {}",
             region_path, region.rx, region.ry
@@ -242,19 +244,6 @@ impl Storage for DiskStorage {
         }
         Ok(())
     }
-    // pub fn save_region(&self, rx: i32, ry: i32) {
-    //     println!("saving region {:?} {} {}", self.regions_path, rx, ry);
-    //     if let Some(region) = self.regions.get(&(rx, ry)) {
-    //         let region_path = self.regions_path.join(format!("region_{}_{}.bin", rx, ry));
-    //         let response = region.save(region_path);
-    //         if let Err(err) = response {
-    //             println!(
-    //                 "Could not save region: {:?} {} {} {:?}",
-    //                 self.regions_path, rx, ry, err
-    //             );
-    //         }
-    //     }
-    // }
 
     fn load_region_file(
         &self,
@@ -262,10 +251,9 @@ impl Storage for DiskStorage {
         x: i32,
         y: i32,
     ) -> anyhow::Result<fastnote_domain::model::region::LoadedRegion> {
-        // let region_path = regions_path.join(Self::filename_from_pos(x, y));
-        // let json = load_persistent_data(region_path)?;
-        // let mut region: Self = serde_json::from_str(&json)?;
-        let mut region = self.load_region_file(&regions_path, x, y)?;
+        let region_path = regions_path.join("regions").join(region_filename(x, y));
+        let json = my_load_json_data(region_path)?;
+        let mut region: LoadedRegion = serde_json::from_str(&json)?;
         for chunk in &mut region.chunks {
             chunk.strokes.retain(|s| !s.deleted);
         }
@@ -329,5 +317,11 @@ impl Storage for DiskStorage {
         let path = get_working_path().join(PROJECT_DEFAULT_FOLDER);
         std::fs::create_dir_all(&path).ok();
         Ok(path)
+    }
+
+    fn region_file_exists(&self, regions_path: &Path, x: i32, y: i32) -> bool {
+        let region_path = regions_path.join("regions").join(region_filename(x, y));
+
+        region_path.exists()
     }
 }

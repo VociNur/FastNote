@@ -14,15 +14,15 @@ pub const REGION_PIXEL_SIZE_Y: f32 = CHUNK_PIXEL_SIZE_Y * CHUNKS_PER_REGION_Y as
 #[derive(Debug, Clone)]
 pub struct RegionCache {
     pub regions: HashMap<(i32, i32), LoadedRegion>,
-    pub regions_path: PathBuf,
+    pub page_path: PathBuf,
     storage: SharedStorage,
 }
 
 impl RegionCache {
-    pub fn new(storage: SharedStorage, regions_path: PathBuf) -> Self {
+    pub fn new(storage: SharedStorage, page_path: PathBuf) -> Self {
         Self {
             regions: HashMap::new(),
-            regions_path,
+            page_path,
             storage,
         }
     }
@@ -34,24 +34,33 @@ impl RegionCache {
             return; // déjà chargée
         }
 
-        let region_path = self.regions_path.join(format!("region_{}_{}.json", rx, ry));
+        // let region_path = self.page_path.join(format!("region_{}_{}.json", rx, ry));
 
-        let region_response = if region_path.exists() {
-            // LoadedRegion::load(self.regions_path.clone(), rx, ry) //pas ouf de réutiliser regions_path, mais osef
-            self.storage.load_region_file(&self.regions_path, rx, ry)
+        // let region_response = if region_path.exists() {
+        //     // LoadedRegion::load(self.page_path.clone(), rx, ry) //pas ouf de réutiliser page_path, mais osef
+        //     self.storage.load_region_file(&self.page_path, rx, ry)
+        // } else {
+        //     Ok(LoadedRegion::new(
+        //         self.storage.clone(),
+        //         self.page_path.clone(),
+        //         rx,
+        //         ry,
+        //     ))
+        // };
+        let region_response = if self.storage.region_file_exists(&self.page_path, rx, ry) {
+            println!("loading region");
+            self.storage.load_region_file(&self.page_path, rx, ry)
         } else {
             Ok(LoadedRegion::new(
                 self.storage.clone(),
-                self.regions_path.clone(),
+                self.page_path.clone(),
                 rx,
                 ry,
             ))
         };
+
         let Ok(region) = region_response else {
-            println!(
-                "Could not load: region: {:?} {} {}",
-                self.regions_path, rx, ry
-            );
+            println!("Could not load: region: {:?} {} {}", self.page_path, rx, ry);
             return;
         };
         self.regions.insert(key, region);
@@ -59,7 +68,7 @@ impl RegionCache {
 
     pub fn save_region(&mut self, rx: i32, ry: i32) {
         let storage = self.storage.clone();
-        let path = self.regions_path.clone();
+        let path = self.page_path.clone();
         let region = self.get_ensure_loaded_region(rx, ry);
         let res = storage.save_region_file(&path, region);
         if res.is_err() {
@@ -127,11 +136,11 @@ impl LoadedRegion {
         format!("region_{}_{}.json", self.rx, self.ry)
     }
 
-    // pub fn save(&self, regions_path: PathBuf) -> anyhow::Result<()> {
+    // pub fn save(&self, page_path: PathBuf) -> anyhow::Result<()> {
     //     self.storage
     //         .as_ref()
     //         .unwrap()
-    //         .save_region_file(&regions_path, &self)
+    //         .save_region_file(&page_path, &self)
     // }
     pub fn get_chunk(self: &Self, index: usize) -> &Chunk {
         &self.chunks[index]
