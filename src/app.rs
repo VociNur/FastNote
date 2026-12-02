@@ -4,7 +4,10 @@ use fastnote_domain::{
     geometry::rect_points_to_pixels,
     storage::{SharedStorage, Storage},
 };
-use fastnote_input::stylet::{stylet_inputs::spawn_pen_thread, stylet_manager::StyletManager};
+use fastnote_input::{
+    event_managers::finger_manager::FingerManager,
+    stylet::{stylet_inputs::spawn_pen_thread, stylet_manager::StyletManager},
+};
 use fastnote_io::{
     disk_storage::DiskStorage,
     persist::{create_backup_notes_directory, get_last_save},
@@ -45,8 +48,8 @@ impl App {
     fn default(icons: Icons) -> Self {
         let storage = Rc::new(DiskStorage::new());
         Self {
-            storage: storage,
-            state: State::load(storage, icons),
+            storage: storage.clone(),
+            state: State::load(storage.clone(), icons),
             window_state: Arc::new(Mutex::new(WindowState::default())),
             stylet_manager: StyletManager::default(),
             input_manager: FingerManager::default(),
@@ -141,8 +144,9 @@ impl App {
         ctx.input(|i| {
             for event in &i.events {
                 // println!("Event : {:?}", event);
+                let ppp = self.state.ppp;
                 self.input_manager
-                    .manage_events(&mut self.state, event.clone(), self.state.ppp);
+                    .manage_events(&mut self.state, event.clone(), ppp);
             }
         });
     }

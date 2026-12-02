@@ -1,7 +1,7 @@
 use eframe::egui;
 use fast_note::app::App;
-use fast_note::gpu::main_renderer::MainRenderer;
-use fast_note::icons::Icons;
+use fastnote_gpu::main_renderer::MainRenderer;
+use fastnote_state::icons::Icons;
 
 fn main() -> eframe::Result {
     env_logger::init();

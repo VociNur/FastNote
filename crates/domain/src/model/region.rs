@@ -2,10 +2,7 @@ use std::{collections::HashMap, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    model::{chunk::Chunk},
-    storage::SharedStorage,
-};
+use crate::{model::chunk::Chunk, storage::SharedStorage};
 
 pub const CHUNKS_PER_REGION_X: usize = 4;
 pub const CHUNKS_PER_REGION_Y: usize = 4;
@@ -60,24 +57,11 @@ impl RegionCache {
         self.regions.insert(key, region);
     }
 
-    // pub fn save_region(&self, rx: i32, ry: i32) {
-    //     println!("saving region {:?} {} {}", self.regions_path, rx, ry);
-    //     if let Some(region) = self.regions.get(&(rx, ry)) {
-    //         let region_path = self.regions_path.join(format!("region_{}_{}.bin", rx, ry));
-    //         let response = region.save(region_path);
-    //         if let Err(err) = response {
-    //             println!(
-    //                 "Could not save region: {:?} {} {} {:?}",
-    //                 self.regions_path, rx, ry, err
-    //             );
-    //         }
-    //     }
-    // }
-
     pub fn save_region(&mut self, rx: i32, ry: i32) {
-        let regions_path = self.regions_path.clone();
+        let storage = self.storage.clone();
+        let path = self.regions_path.clone();
         let region = self.get_ensure_loaded_region(rx, ry);
-        let res = region.save(regions_path.clone());
+        let res = storage.save_region_file(&path, region);
         if res.is_err() {
             println!("Erro r save region in region cache : {:?}", res.is_err());
         }
@@ -124,9 +108,10 @@ impl LoadedRegion {
             rx,
             ry,
             chunks: vec![Chunk::new_blank(); 16],
-            storage: Some(storage),
+            storage: Some(storage.clone()),
         };
-        let res = s.save(region_path.clone());
+        // let res = s.save(region_path.clone());
+        let res = storage.save_region_file(&region_path, &s);
         if res.is_err() {
             println!(
                 "Error loaded region: {:?} {} {} {:?}",
@@ -142,34 +127,12 @@ impl LoadedRegion {
         format!("region_{}_{}.json", self.rx, self.ry)
     }
 
-    #[deprecated(since = "0.2.0", note = "use sm instead")]
-    pub fn load(
-        storage: SharedStorage,
-        regions_path: PathBuf,
-        x: i32,
-        y: i32,
-    ) -> anyhow::Result<Self> {
-        // let region_path = regions_path.join(Self::filename_from_pos(x, y));
-        // let json = load_persistent_data(region_path)?;
-        // let mut region: Self = serde_json::from_str(&json)?;
-        let mut region = storage.load_region_file(&regions_path, x, y)?;
-        for chunk in &mut region.chunks {
-            chunk.strokes.retain(|s| !s.deleted);
-        }
-        let res = region.save(regions_path);
-        if res.is_err() {
-            println!("Error: {:?}", res.err());
-        }
-
-        Ok(region)
-    }
-
-    pub fn save(&self, regions_path: PathBuf) -> anyhow::Result<()> {
-        self.storage
-            .as_ref()
-            .unwrap()
-            .save_region_file(&regions_path, &self)
-    }
+    // pub fn save(&self, regions_path: PathBuf) -> anyhow::Result<()> {
+    //     self.storage
+    //         .as_ref()
+    //         .unwrap()
+    //         .save_region_file(&regions_path, &self)
+    // }
     pub fn get_chunk(self: &Self, index: usize) -> &Chunk {
         &self.chunks[index]
     }

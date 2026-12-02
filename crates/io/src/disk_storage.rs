@@ -6,14 +6,16 @@ use fastnote_domain::model::fastnote_folder::FastnoteFolder;
 use fastnote_domain::model::fastnote_folderentry::FolderEntry;
 use fastnote_domain::model::fastnote_page::FastnotePage;
 use fastnote_domain::model::fastnote_project::ItemType;
+use fastnote_domain::model::pen::color_palette::ColorPalette;
+use fastnote_domain::model::region::LoadedRegion;
 use fastnote_domain::model::{fastnote_manifest::Manifest, fastnote_project::FastnoteProject};
 use fastnote_domain::storage::Storage;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use crate::paths::PROJECT_DEFAULT_FOLDER;
-use crate::persist::my_load_json_data;
+use crate::paths::{COLOR_PALETTE, PROJECT_DEFAULT_FOLDER};
+use crate::persist::{my_load_json_data, my_save_json_data};
 use crate::{get_working_path, paths::OPENED_PROJECTS_FILE};
 
 #[derive(Debug, Clone, Copy)]
@@ -25,18 +27,21 @@ impl DiskStorage {
     }
 }
 
+fn region_filename(region: &LoadedRegion) -> String {
+    format!("region_{}_{}.bin", region.rx, region.ry)
+}
+
 impl DiskStorage {
     fn get_opened_projects_file_path(&self) -> PathBuf {
         get_working_path().join(OPENED_PROJECTS_FILE)
     }
-
-    fn load_linux_folder(&self, path: PathBuf) -> Result<String> {
-        let manifest_path = path.join("manifest.json");
-        let json = my_load_json_data(manifest_path)?;
-        let manifest: Manifest = serde_json::from_str(&json)?;
-        if manifest.r#type == fastnote_domain::model::fastnote_project::ItemType::Folder {}
-        todo!()
-    }
+    // fn load_linux_folder(&self, path: PathBuf) -> Result<String> {
+    //     let manifest_path = path.join("manifest.json");
+    //     let json = my_load_json_data(manifest_path)?;
+    //     let manifest: Manifest = serde_json::from_str(&json)?;
+    //     if manifest.r#type == fastnote_domain::model::fastnote_project::ItemType::Folder {}
+    //     todo!()
+    // }
 }
 
 impl Storage for DiskStorage {
@@ -188,7 +193,8 @@ impl Storage for DiskStorage {
     }
 
     fn save_open_projects_file(&self, path_list: &[PathBuf]) -> anyhow::Result<()> {
-        todo!()
+        let data = serde_json::to_string(path_list)?;
+        my_save_json_data(&self.get_opened_projects_file_path(), &data)
     }
 
     fn load_open_projects_file(&self) -> anyhow::Result<Vec<PathBuf>> {
@@ -202,22 +208,53 @@ impl Storage for DiskStorage {
         &self,
         color_palette: &fastnote_domain::model::pen::color_palette::ColorPalette,
     ) -> anyhow::Result<()> {
-        todo!()
+        let json = serde_json::to_string(color_palette)?;
+        my_save_json_data(&get_working_path().join(COLOR_PALETTE), &json)
     }
 
     fn load_color_palette_file(
         &self,
     ) -> anyhow::Result<fastnote_domain::model::pen::color_palette::ColorPalette> {
-        todo!()
+        let json = my_load_json_data(&get_working_path().join(COLOR_PALETTE))?;
+        let mut cast: ColorPalette = serde_json::from_str(&json)?;
+        cast.storage = Some(Rc::new(*self));
+        Ok(cast)
     }
 
     fn save_region_file(
         &self,
-        path: &Path,
+        regions_path: &Path,
         region: &fastnote_domain::model::region::LoadedRegion,
     ) -> anyhow::Result<()> {
-        todo!()
+        let region_path = regions_path.join(region_filename(region));
+        println!(
+            "saving region {:?} {} {}",
+            region_path, region.rx, region.ry
+        );
+
+        let json = serde_json::to_string_pretty(&region)?;
+        let response = my_save_json_data(&region_path, &json);
+        if let Err(err) = response {
+            println!(
+                "Could not save region: {:?} {} {} {:?}",
+                regions_path, region.rx, region.ry, err
+            );
+        }
+        Ok(())
     }
+    // pub fn save_region(&self, rx: i32, ry: i32) {
+    //     println!("saving region {:?} {} {}", self.regions_path, rx, ry);
+    //     if let Some(region) = self.regions.get(&(rx, ry)) {
+    //         let region_path = self.regions_path.join(format!("region_{}_{}.bin", rx, ry));
+    //         let response = region.save(region_path);
+    //         if let Err(err) = response {
+    //             println!(
+    //                 "Could not save region: {:?} {} {} {:?}",
+    //                 self.regions_path, rx, ry, err
+    //             );
+    //         }
+    //     }
+    // }
 
     fn load_region_file(
         &self,
@@ -225,7 +262,19 @@ impl Storage for DiskStorage {
         x: i32,
         y: i32,
     ) -> anyhow::Result<fastnote_domain::model::region::LoadedRegion> {
-        todo!()
+        // let region_path = regions_path.join(Self::filename_from_pos(x, y));
+        // let json = load_persistent_data(region_path)?;
+        // let mut region: Self = serde_json::from_str(&json)?;
+        let mut region = self.load_region_file(&regions_path, x, y)?;
+        for chunk in &mut region.chunks {
+            chunk.strokes.retain(|s| !s.deleted);
+        }
+        let res = self.save_region_file(&regions_path, &region);
+        if res.is_err() {
+            println!("Error: {:?}", res.err());
+        }
+
+        Ok(region)
     }
 
     fn load_folderentry_file(&self, path: &Path) -> anyhow::Result<FolderEntry> {

@@ -2,17 +2,21 @@ use std::{collections::HashSet, path::PathBuf};
 
 use eframe::egui::Pos2;
 
-use crate::{model::{
-    chunk::Chunk,
-    pen::pen::Pen,
-    region::{
-        CHUNK_PIXEL_SIZE_X, CHUNK_PIXEL_SIZE_Y, CHUNKS_PER_REGION_X, CHUNKS_PER_REGION_Y, REGION_PIXEL_SIZE_X, REGION_PIXEL_SIZE_Y, RegionCache
+use crate::{
+    model::{
+        chunk::Chunk,
+        pen::pen::Pen,
+        region::{
+            RegionCache, CHUNKS_PER_REGION_X, CHUNKS_PER_REGION_Y, CHUNK_PIXEL_SIZE_X,
+            CHUNK_PIXEL_SIZE_Y, REGION_PIXEL_SIZE_X, REGION_PIXEL_SIZE_Y,
+        },
+        strokes::{
+            stroke_simplifier::simplify_stroke_rdp,
+            strokes::{PenStroke, StrokePoint},
+        },
     },
-    strokes::{
-        stroke_simplifier::simplify_stroke_rdp,
-        strokes::{PenStroke, StrokePoint},
-    },
-}, storage::SharedStorage};
+    storage::SharedStorage,
+};
 
 #[derive(Debug, Clone)]
 pub struct LoadedPage {
@@ -22,6 +26,7 @@ pub struct LoadedPage {
     pub regions: RegionCache,
     pub clear_buffer_finished: bool,
     pub clear_buffer_current: bool,
+    pub storage: SharedStorage,
     //assets
 }
 impl LoadedPage {
@@ -31,9 +36,10 @@ impl LoadedPage {
             current_stroke: vec![],
             redraw_finished: false,
             // regions: RegionCache::new(LoadedPage),
-            regions: RegionCache::new(storage, path),
+            regions: RegionCache::new(storage.clone(), path),
             clear_buffer_finished: true,
             clear_buffer_current: true,
+            storage: storage,
         }
     }
 
@@ -133,7 +139,8 @@ impl LoadedPage {
         let chunk = &mut region.chunks[chunk_index];
 
         chunk.erase_at(pos, radius);
-        let res = region.save(regions_path);
+        // let res = region.save(regions_path);
+        let res = self.storage.save_region_file(&regions_path, region);
         if let Err(err) = res {
             println!("Error while saving region at erase {:?}", err);
         }

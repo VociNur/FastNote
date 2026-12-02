@@ -17,7 +17,7 @@ pub trait Storage: std::fmt::Debug {
     fn save_manifest_file(&self, path: &Path, manifest: &Manifest) -> anyhow::Result<()>;
     fn load_manifest_file(&self, path: &Path) -> anyhow::Result<Manifest>;
 
-    fn save_region_file(&self, path: &Path, region: &LoadedRegion) -> anyhow::Result<()>;
+    fn save_region_file(&self, region_path: &Path, region: &LoadedRegion) -> anyhow::Result<()>;
     fn load_region_file(&self, regions_path: &Path, x: i32, y: i32)
         -> anyhow::Result<LoadedRegion>;
 
