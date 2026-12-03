@@ -2,8 +2,10 @@ use std::{path::PathBuf, time::Duration};
 
 use eframe::egui::{self, Pos2, Rect};
 use fastnote_domain::{
-    modal_window::{ModalWindow, NewProjectModalWindow},
+    modal_window::{ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewProjectModalWindow, RenameModalWindow},
     model::{
+        fastnote_file::FastnoteFile, fastnote_folder::FastnoteFolder,
+        fastnote_folderentry::FolderEntry, fastnote_project::FastnoteProject,
         fastnote_project_manager::OpenedProjectsManager, loaded_page::LoadedPage,
         pen::color_palette::ColorPalette,
     },
@@ -93,6 +95,9 @@ pub struct State {
     pub nbr_redraw: u32,
     pub errors: Vec<DisplayError>,
     pub storage: SharedStorage,
+
+
+    pub tree: Tree,
 }
 
 impl State {
@@ -217,4 +222,77 @@ impl State {
         );
         println!("{:?}", err);
     }
+}
+pub fn find_project_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteProject> {
+    state
+        .opened_projects
+        .projects
+        .iter_mut()
+        .find(|p| p.path == path)
+}
+pub fn find_folder_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteFolder> {
+    for project in &mut state.opened_projects.projects {
+        if let Some(folder) = find_folder_rec(&mut project.children, path.clone()) {
+            return Some(folder);
+        }
+    }
+    None
+}
+
+pub fn find_folder_rec(
+    entries: &mut Vec<FolderEntry>,
+    path: PathBuf,
+) -> Option<&mut FastnoteFolder> {
+    for entry in entries {
+        match entry {
+            FolderEntry::Folder(f) => {
+                if f.path == path {
+                    return Some(f);
+                }
+                if let Some(found) = find_folder_rec(&mut f.children, path.clone()) {
+                    return Some(found);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+pub fn find_file_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteFile> {
+    for project in &mut state.opened_projects.projects {
+        if let Some(file) = find_file_rec(&mut project.children, path.clone()) {
+            return Some(file);
+        }
+    }
+    None
+}
+pub fn find_file_rec(entries: &mut Vec<FolderEntry>, path: PathBuf) -> Option<&mut FastnoteFile> {
+    for entry in entries {
+        match entry {
+            FolderEntry::File(f) => {
+                if f.path == path {
+                    return Some(f);
+                }
+            }
+            FolderEntry::Folder(folder) => {
+                if let Some(found) = find_file_rec(&mut folder.children, path.clone()) {
+                    return Some(found);
+                }
+            }
+        }
+    }
+    None
+}
+
+pub fn create_fastnote_folder(path: PathBuf, state: &mut State) {
+    state.modal_window = ModalWindow::NewFolder(NewFolderModalWindow::new(path))
+}
+pub fn create_fastnote_file(path: PathBuf, state: &mut State) {
+    state.modal_window = ModalWindow::NewFile(NewFileModalWindow::new(path))
+}
+pub fn rename_fastnote(path: PathBuf, state: &mut State) {
+    state.modal_window = ModalWindow::Rename(RenameModalWindow::new(path))
+}
+pub fn delete_fastnote(path: PathBuf, state: &mut State) {
+    state.modal_window = ModalWindow::NewFolder(NewFolderModalWindow::new(path))
 }

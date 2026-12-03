@@ -1,6 +1,7 @@
 use eframe::egui::{self, Color32};
 use fastnote_domain::{
-    modal_window::{ModalWindow, NewFileModalWindow}, model::fastnote_file::FastnoteFile,
+    modal_window::{ModalWindow, NewFileModalWindow},
+    model::fastnote_file::FastnoteFile,
     names::is_valid_folder_name,
 };
 use fastnote_io::folder_exists;
@@ -22,7 +23,7 @@ pub fn draw_new_file_modal_window(
             // draw_error_banner(ui, "Un fichier portant ce nom existe déjà");
             state.push_instant_error("Un fichier portant ce nom existe déjà");
         }
-        ui.label("Nom du dossier (obligatoire) :");
+        ui.label("Nom du fichier (obligatoire) :");
         ui.text_edit_singleline(&mut modal.folder_name);
 
         ui.label("Nom personnalisé (facultatif) :");

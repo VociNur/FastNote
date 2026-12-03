@@ -11,6 +11,7 @@ fastnote-domain = { path = "../domain" }
 fastnote-io = { path = "../io" }
 fastnote-state = { path = "../state" }
 fastnote-gpu = { path = "../gpu" }
+fastnote-tree = { path = "../tree" }
 fastnote-app = { path = "../app" }
 eframe = "0.36.1"
 egui_dnd = "0.17.0"

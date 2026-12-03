@@ -1,0 +1,16 @@
+[package]
+name = "fastnote-tree"
+version = "0.1.0"
+edition = "2024"
+
+[lints]
+workspace = true
+
+[dependencies]
+fastnote-domain = { path = "../domain" }
+fastnote-io = { path = "../io" }
+fastnote-state = { path = "../state" }
+eframe = "0.36.1"
+serde = { version = "1.0.219", features = ["derive"] }
+anyhow = "1"
+egui_dnd = "0.17.0"

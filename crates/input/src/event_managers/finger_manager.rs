@@ -107,6 +107,9 @@ impl FingerManager {
         new_pos: Pos2,
         ppp: f32,
     ) {
+        if !(state.app_have_focus) || !state.gpu_rect_egui.map_or(false, |r| r.contains(new_pos)) {
+            return;
+        }
         let last_finger = &self.user_inputs.fingers[finger_id].clone();
         if self.nbr_finger() == 1 {
             // println!("delta: {}", new_pos - last_finger.pos);

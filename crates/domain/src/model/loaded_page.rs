@@ -77,16 +77,20 @@ impl LoadedPage {
 
                 let chunk_index = downsized_cy * CHUNKS_PER_REGION_X + downsized_cx;
                 //Il est possible d’unwrap la prochain à l’aide de l’initialisation qui a été faite juste au dessus
-                let region = self.regions.get_region(downsized_rx, downsized_ry).unwrap();
-                let chunk = region.get_chunk(chunk_index);
-                out.push((
-                    downsized_rx,
-                    downsized_ry,
-                    downsized_cx,
-                    downsized_cy,
-                    // region.get_strokes_chunk(chunk_index as u32),
-                    chunk,
-                ));
+                let region_opt = self.regions.get_region(downsized_rx, downsized_ry);
+                if let Some(region) = region_opt {
+                    let chunk = region.get_chunk(chunk_index);
+                    out.push((
+                        downsized_rx,
+                        downsized_ry,
+                        downsized_cx,
+                        downsized_cy,
+                        // region.get_strokes_chunk(chunk_index as u32),
+                        chunk,
+                    ));
+                } else {
+                    println!("gros problème, cordialement")
+                }
             }
         }
 

@@ -1,7 +1,12 @@
 use eframe::egui::{self};
 use fastnote_state::state::{MenuMode, State};
 
-use crate::{middle::{draw_file_menu_middle, draw_left}, modal_windows::modal_window::draw_modal_window, top_bar::draw_top_bar, ui_gpu::draw_ui_gpu};
+use crate::{
+        middle::{draw_file_menu_middle, draw_left},
+    modal_windows::modal_window::draw_modal_window,
+    top_bar::draw_top_bar,
+    ui_gpu::draw_ui_gpu,
+};
 
 pub fn draw_gui(ui: &mut egui::Ui, state: &mut State) {
     draw_top_bar(ui, state);
@@ -15,10 +20,6 @@ pub fn draw_gui(ui: &mut egui::Ui, state: &mut State) {
             draw_file_menu_middle(ui, state);
         });
     }
-    // Fond grisé qui bloque les clics sur le reste
-    //
-    //
-    //
 
     draw_modal_window(ui, state)
 }

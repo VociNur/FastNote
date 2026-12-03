@@ -1386,6 +1386,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "fastnote-tree"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "eframe",
+ "egui_dnd",
+ "fastnote-domain",
+ "fastnote-io",
+ "fastnote-state",
+ "serde",
+]
+
+[[package]]
 name = "fastnote-ui"
 version = "0.1.0"
 dependencies = [
@@ -1398,6 +1411,7 @@ dependencies = [
  "fastnote-gpu",
  "fastnote-io",
  "fastnote-state",
+ "fastnote-tree",
  "image",
  "rfd",
 ]
