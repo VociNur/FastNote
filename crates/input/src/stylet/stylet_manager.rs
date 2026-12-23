@@ -182,7 +182,7 @@ impl StyletManager {
         let gpu_rect = state.gpu_rect_pix.unwrap();
         // println!("gpu rect {:?} {:?}", gpu_rect, pos);
         if gpu_rect.contains(pos) {
-            if let Some(file) = state.loaded_page.as_mut() {
+            if let Some(file) = state.opened_projects.loaded_page.as_mut() {
                 let draw_pos =
                     (pos - gpu_rect.min) / state.gpu_view.get_zoom() + state.gpu_view.top_left.to_vec2();
                 let stroke_point = StrokePoint::new(draw_pos.to_pos2(), pressure);

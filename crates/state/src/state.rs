@@ -2,27 +2,20 @@ use std::{path::PathBuf, time::Duration};
 
 use eframe::egui::{self, Pos2, Rect};
 use fastnote_domain::{
-    modal_window::{
+    errors::{error_manager::ErrorManager, errors::DebugInfo}, gpu_view::GpuView, icons::Icons, modal_window::{
         ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewProjectModalWindow,
         RenameModalWindow,
-    },
-    model::{
+    }, modal_window_manager::ModalWindowManager, model::{
         fastnote_file::FastnoteFile, fastnote_folder::FastnoteFolder,
         fastnote_folderentry::FolderEntry, fastnote_project::FastnoteProject,
         fastnote_project_manager::OpenedProjectsManager, loaded_page::LoadedPage,
         pen::color_palette::ColorPalette,
-    },
-    storage::SharedStorage,
+    }, storage::SharedStorage
 };
 use fastnote_tree::tree::Tree;
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    errors::{DebugInfo, DisplayError},
-    gpu_view::GpuView,
-    icons::Icons,
-    themes::ThemeData,
-};
+use crate::{themes::ThemeData};
 
 #[derive(Default, Clone)]
 pub struct WindowState {
@@ -69,11 +62,9 @@ pub struct State {
     pub top_level_rect_pix: Option<Rect>,
     pub gpu_rect_pix: Option<Rect>,
     //File
-    pub modal_window: ModalWindow,
+    pub modal_window_manager: ModalWindowManager,
     pub opened_projects: OpenedProjectsManager,
-    pub current_fastnote_file: Option<PathBuf>,
     // pub current_fastnote_page: Option<PathBuf>,
-    pub loaded_page: Option<LoadedPage>,
     //Menu
     // pub file_tree: FileTreeState,
     pub show_left: bool,
@@ -82,7 +73,6 @@ pub struct State {
     pub cursor_icon: egui::CursorIcon,
     pub color_palette: ColorPalette,
     pub edition_open: bool,
-
     pub gpu_view: GpuView,
     pub touchpad_scalor_settings_x: f32,
     pub touchpad_scalor_settings_y: f32,
@@ -97,7 +87,8 @@ pub struct State {
 
     pub debug_info: DebugInfo,
     pub nbr_redraw: u32,
-    pub errors: Vec<DisplayError>,
+    // pub errors: Vec<DisplayError>,
+    pub error_manager: ErrorManager,
     pub storage: SharedStorage,
 
     pub tree: Tree,
@@ -108,6 +99,8 @@ impl State {
         let color_palette = storage
             .load_color_palette_file()
             .unwrap_or(ColorPalette::default());
+        let opened_project_manager = OpenedProjectsManager::load(storage.clone());
+        let tree = Tree::new(&opened_project_manager.projects);
         Self {
             top_level_rect_pix: None,
             gpu_rect_pix: None,
@@ -119,14 +112,10 @@ impl State {
             icons: icons,
             show_left: true,
             color_palette: color_palette,
-            tree: FileTreeState::default(),
-            modal_window: ModalWindow::None,
+            tree,
+            modal_window_manager: ModalWindowManager::new(),
             cursor_icon: egui::CursorIcon::Default,
-            opened_projects: OpenedProjectsManager::load(storage),
-
-            current_fastnote_file: None,
-            // current_fastnote_page: None,
-            loaded_page: None,
+            opened_projects: opened_project_manager,
             edition_open: false,
             gpu_view: GpuView::default(),
             touchpad_scalor_settings_x: 4., //user will be able to change it
@@ -141,7 +130,7 @@ impl State {
             ppp: 1.,
             debug_info: DebugInfo::default(),
             nbr_redraw: 0,
-            errors: vec![],
+            error_manager: ErrorManager::new(),
         }
     }
 }
@@ -158,15 +147,8 @@ impl State {
         self.menu_mode
     }
     pub fn save_visible_strokes(&mut self) {
-        let loaded_page_opt = self.loaded_page.take();
-        match loaded_page_opt {
-            None => {}
-            Some(mut loaded_page) => {
-                loaded_page
-                    .save_current_stroke(&self.color_palette.pen, self.gpu_view.top_left.clone());
-                self.loaded_page = Some(loaded_page);
-            }
-        }
+        self.opened_projects
+            .save_visible_strokes(&self.color_palette.pen, self.gpu_view.top_left);
     }
     pub fn reload_current_project(&mut self) {
         self.opened_projects = OpenedProjectsManager::load(self.storage.clone());
@@ -180,41 +162,11 @@ impl State {
         if let Err(err) = res {
             println!("Not able to load path ! {:?}", path);
             // self.push_minute_error(ui, message);
-            self.push_unsafe_minute_error(format!(
+            self.error_manager.push_unsafe_minute_error(format!(
                 "Not able to load path {:?} because of {:?}",
                 path, err
             ));
         }
-    }
-    pub fn push_error(&mut self, ui: &egui::Ui, message: impl Into<String>, seconds: f64) {
-        self.errors
-            .push(DisplayError::new(message, Duration::from_secs_f64(seconds)));
-        ui.request_repaint_after_secs(seconds as f32);
-    }
-
-    pub fn push_instant_error(&mut self, message: impl Into<String>) {
-        self.errors
-            .push(DisplayError::new(message, Duration::from_secs_f64(0.)));
-    }
-    pub fn push_minute_error(&mut self, ui: &egui::Ui, message: impl Into<String>) {
-        self.errors
-            .push(DisplayError::new(message, Duration::from_secs_f64(60.)));
-        ui.request_repaint_after_secs(60.);
-    }
-
-    pub fn push_unsafe_minute_error(&mut self, message: impl Into<String>) {
-        self.errors
-            .push(DisplayError::new(message, Duration::from_secs_f64(60.)));
-    }
-    /// Nettoie les erreurs expirées
-    pub fn cleanup_errors(&mut self) {
-        self.errors.retain(|e| e.is_active());
-    }
-    pub fn open_page(&mut self, path: PathBuf) -> anyhow::Result<()> {
-        self.gpu_view.top_left = Pos2::ZERO;
-        // self.loaded_page = Some(self.storage.load_page_file(&path)?);
-        self.loaded_page = Some(LoadedPage::new(self.storage.clone(), path));
-        Ok(())
     }
     pub fn user_created_project(&mut self, new_project_modal_window: &NewProjectModalWindow) {
         let dialog = new_project_modal_window;
@@ -226,76 +178,18 @@ impl State {
         println!("{:?}", err);
     }
 }
-pub fn find_project_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteProject> {
-    state
-        .opened_projects
-        .projects
-        .iter_mut()
-        .find(|p| p.path == path)
-}
-pub fn find_folder_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteFolder> {
-    for project in &mut state.opened_projects.projects {
-        if let Some(folder) = find_folder_rec(&mut project.children, path.clone()) {
-            return Some(folder);
-        }
-    }
-    None
-}
-
-pub fn find_folder_rec(
-    entries: &mut Vec<FolderEntry>,
-    path: PathBuf,
-) -> Option<&mut FastnoteFolder> {
-    for entry in entries {
-        match entry {
-            FolderEntry::Folder(f) => {
-                if f.path == path {
-                    return Some(f);
-                }
-                if let Some(found) = find_folder_rec(&mut f.children, path.clone()) {
-                    return Some(found);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-pub fn find_file_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteFile> {
-    for project in &mut state.opened_projects.projects {
-        if let Some(file) = find_file_rec(&mut project.children, path.clone()) {
-            return Some(file);
-        }
-    }
-    None
-}
-pub fn find_file_rec(entries: &mut Vec<FolderEntry>, path: PathBuf) -> Option<&mut FastnoteFile> {
-    for entry in entries {
-        match entry {
-            FolderEntry::File(f) => {
-                if f.path == path {
-                    return Some(f);
-                }
-            }
-            FolderEntry::Folder(folder) => {
-                if let Some(found) = find_file_rec(&mut folder.children, path.clone()) {
-                    return Some(found);
-                }
-            }
-        }
-    }
-    None
-}
-
-pub fn create_fastnote_folder(path: PathBuf, state: &mut State) {
-    state.modal_window = ModalWindow::NewFolder(NewFolderModalWindow::new(path))
-}
-pub fn create_fastnote_file(path: PathBuf, state: &mut State) {
-    state.modal_window = ModalWindow::NewFile(NewFileModalWindow::new(path))
-}
-pub fn rename_fastnote(path: PathBuf, state: &mut State) {
-    state.modal_window = ModalWindow::Rename(RenameModalWindow::new(path))
-}
-pub fn delete_fastnote(path: PathBuf, state: &mut State) {
-    state.modal_window = ModalWindow::NewFolder(NewFolderModalWindow::new(path))
-}
+// pub fn find_project_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteProject> {
+//     state
+//         .opened_projects
+//         .projects
+//         .iter_mut()
+//         .find(|p| p.path == path)
+// }
+// pub fn find_folder_mut(state: &mut State, path: PathBuf) -> Option<&mut FastnoteFolder> {
+//     for project in &mut state.opened_projects.projects {
+//         if let Some(folder) = find_folder_rec(&mut project.children, path.clone()) {
+//             return Some(folder);
+//         }
+//     }
+//     None
+// }

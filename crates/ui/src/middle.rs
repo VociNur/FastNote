@@ -12,13 +12,12 @@ use fastnote_domain::{
         fastnote_file::FastnoteFile,
         fastnote_folder::FastnoteFolder,
         fastnote_folderentry::FolderEntry,
-        fastnote_project::{FastnoteProject, ItemType},
+        fastnote_project::{FastnoteProject, ItemType}, fastnote_project_manager::find_file_mut,
     },
 };
-use fastnote_state::state::{MenuMode, State, find_file_mut};
-use fastnote_tree::{tree::{Tree}};
+use fastnote_state::state::{MenuMode, State};
+use fastnote_tree::tree::Tree;
 
-use crate::modal_windows;
 
 pub fn draw_left(ui: &mut egui::Ui, state: &mut State) {
     egui::Panel::left("left_panel")
@@ -34,7 +33,7 @@ pub fn draw_left(ui: &mut egui::Ui, state: &mut State) {
 
     if state.show_left
         && state.get_menu() != MenuMode::File
-        && !state.current_fastnote_file.is_none()
+        && !state.opened_projects.current_fastnote_file.is_none()
     {
         egui::Panel::left("left_panel_secondary")
             .resizable(true)
@@ -139,7 +138,7 @@ pub fn draw_file_menu_left(ui: &mut egui::Ui, state: &mut State) {
                         name: "".to_owned(),
                         color: Color32::BLACK,
                     };
-                    state.modal_window = ModalWindow::NewProject(dialog);
+                    state.modal_window_manager.modal_window = ModalWindow::NewProject(dialog);
                 }
             } else {
                 todo!()
@@ -227,7 +226,7 @@ pub fn show_notebooks(ui: &mut egui::Ui, state: &mut State) {
     //  flatten_project(project, &mut flat);
     // }
     let mut tree = Tree::new(&state.opened_projects.projects.clone());
-    tree.draw(ui, state);
+    tree.draw(ui,&mut state.opened_projects, &mut state.error_manager, &mut state.modal_window_manager, &state.icons);
 }
 
 
@@ -235,13 +234,13 @@ pub fn show_notebooks(ui: &mut egui::Ui, state: &mut State) {
 
 pub fn draw_page_menu_left(ui: &mut egui::Ui, state: &mut State) {
     // On récupère juste le path du fichier
-    let Some(path_file) = state.current_fastnote_file.clone() else {
+    let Some(path_file) = state.opened_projects.current_fastnote_file.clone() else {
         return;
     };
 
     // On récupère le fichier (emprunt mutable court)
-    let Some(file) = find_file_mut(state, path_file.clone()) else {
-        state.push_minute_error(ui, "Could not load file for left page menu.");
+    let Some(file) = find_file_mut(&mut state.opened_projects, path_file.clone()) else {
+        state.error_manager.push_minute_error(ui, "Could not load file for left page menu.");
         return;
     };
 
@@ -269,8 +268,8 @@ pub fn draw_page_menu_left(ui: &mut egui::Ui, state: &mut State) {
             // Bouton + Page (juste un print)
             if ui.button("+ Page").clicked() {
                 println!("(DEBUG) Create page");
-                state.modal_window = ModalWindow::NewPage(NewPageModalWindow {
-                    parent: state.current_fastnote_file.clone().unwrap(),
+                state.modal_window_manager.modal_window = ModalWindow::NewPage(NewPageModalWindow {
+                    parent: state.opened_projects.current_fastnote_file.clone().unwrap(),
                     folder_name: "".to_owned(),
                     display_name: "".to_owned(),
                 })
@@ -279,8 +278,8 @@ pub fn draw_page_menu_left(ui: &mut egui::Ui, state: &mut State) {
             // Bouton + Page (juste un print)
             if ui.button("Reload Page").clicked() {
                 println!("(DEBUG) Reload page");
-                state.loaded_page.as_mut().unwrap().clear_buffer_finished = true;
-                state.loaded_page.as_mut().unwrap().clear_buffer_current = true;
+                state.opened_projects.loaded_page.as_mut().unwrap().clear_buffer_finished = true;
+                state.opened_projects.loaded_page.as_mut().unwrap().clear_buffer_current = true;
             }
         });
         ui.separator();
@@ -301,7 +300,7 @@ pub fn draw_page_menu_left(ui: &mut egui::Ui, state: &mut State) {
                         if response.clicked() {
                             println!("(DEBUG) Opening page: {}", name);
                             // app.state.current_fastnote_page = Some(path.clone());
-                            state.open_page(path.clone());
+                            state.opened_projects.open_page(&mut state.gpu_view,path.clone());
                         }
 
                         // Clic droit → print
@@ -330,8 +329,8 @@ pub fn draw_page_menu_left(ui: &mut egui::Ui, state: &mut State) {
             //
             //
             //Over file, permit to drop the last one
-            let Some(file) = find_file_mut(state, path_file.clone()) else {
-                state.push_minute_error(ui, "Could not load file for left page menu.");
+            let Some(file) = find_file_mut(&mut state.opened_projects, path_file.clone()) else {
+                state.error_manager.push_minute_error(ui, "Could not load file for left page menu.");
                 return;
             };
             file.manifest.order = pages.into_iter().map(|(_, n)| n).collect();

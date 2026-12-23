@@ -21,10 +21,10 @@ pub fn draw_new_folder_modal_window(
             //osef pas d’erreur ici
         } else if !is_valid_folder_name(&modal.folder_name) {
             // draw_error_banner(ui, "Caractère non valide dans le nom de fichier");
-            state.push_instant_error("Caractère non valide dans le nom de fichier");
+            state.error_manager.push_instant_error("Caractère non valide dans le nom de fichier");
         } else if folder_exists(&modal.parent, &modal.folder_name) {
             // draw_error_banner(ui, "Un fichier portant ce nom existe déjà");
-            state.push_instant_error("Un fichier portant ce nom existe déjà");
+            state.error_manager.push_instant_error("Un fichier portant ce nom existe déjà");
         }
         ui.label("Nom du dossier :");
         let response = ui.text_edit_singleline(&mut modal.folder_name);
@@ -50,21 +50,21 @@ pub fn draw_new_folder_modal_window(
                     Ok(file) => {
                         let save_response = state.storage.save_folder_file(&file);
                         if let Err(err) = save_response {
-                            state.push_instant_error(err.to_string());
+                            state.error_manager.push_instant_error(err.to_string());
                         }
                     }
                     Err(err) => {
-                        state.push_instant_error(err.to_string());
+                        state.error_manager.push_instant_error(err.to_string());
                     }
                 }
                 // Reload du projet
                 state.reload_current_project();
 
-                state.modal_window = ModalWindow::None;
+                state.modal_window_manager.modal_window = ModalWindow::None;
             }
 
             if ui.button("Annuler").clicked() {
-                state.modal_window = ModalWindow::None;
+                state.modal_window_manager.modal_window = ModalWindow::None;
             }
         });
     });

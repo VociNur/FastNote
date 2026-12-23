@@ -6,7 +6,7 @@ use eframe::{
     wgpu::util::DeviceExt,
 };
 use egui_wgpu::wgpu;
-use fastnote_state::gpu_view::GpuView;
+use fastnote_domain::gpu_view::GpuView;
 
 
 #[repr(C)]

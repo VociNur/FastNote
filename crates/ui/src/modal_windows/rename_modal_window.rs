@@ -22,11 +22,11 @@ pub fn draw_rename_modal_window(ui: &egui::Ui, state: &mut State, modal: &mut Re
                 // Reload du projet
                 state.reload_current_project();
 
-                state.modal_window = ModalWindow::None;
+                state.modal_window_manager.modal_window = ModalWindow::None;
             }
 
             if ui.button("Annuler").clicked() {
-                state.modal_window = ModalWindow::None;
+                state.modal_window_manager.modal_window = ModalWindow::None;
             }
         });
     });

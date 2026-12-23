@@ -26,7 +26,6 @@ impl DisplayError {
     }
 }
 
-
 impl DebugInfo {
     pub fn push(&mut self, msg: impl Into<String>) {
         self.lines.push(msg.into());

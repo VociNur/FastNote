@@ -20,10 +20,10 @@ pub fn draw_new_page_modal_window(
             //osef pas d’erreur ici
         } else if !is_valid_folder_name(&modal.folder_name) {
             // draw_error_banner(ui, "Caractère non valide dans le nom de fichier");
-            state.push_instant_error("Caractère non valide dans le nom de fichier");
+            state.error_manager.push_instant_error("Caractère non valide dans le nom de fichier");
         } else if folder_exists(&modal.parent, &modal.folder_name) {
             // draw_error_banner(ui, "Un fichier portant ce nom existe déjà");
-            state.push_instant_error("Un fichier portant ce nom existe déjà");
+            state.error_manager.push_instant_error("Un fichier portant ce nom existe déjà");
         }
 
         ui.heading("Nouvelle page");
@@ -46,7 +46,7 @@ pub fn draw_new_page_modal_window(
             if folder_exists(&modal.parent, &modal.folder_name) {
                 return;
             }
-            state.modal_window = ModalWindow::None;
+            state.modal_window_manager.modal_window = ModalWindow::None;
             let create_response = create_fastnote_page(
                 state.storage.clone(),
                 &modal.parent,
@@ -54,7 +54,7 @@ pub fn draw_new_page_modal_window(
                 &modal.display_name,
             );
             if let Err(err) = create_response {
-                state.push_unsafe_minute_error(format!(
+                state.error_manager.push_unsafe_minute_error(format!(
                     "Could not create page: {}",
                     err.to_string()
                 ));
@@ -63,7 +63,7 @@ pub fn draw_new_page_modal_window(
         }
 
         if ui.button("Annuler").clicked() {
-            state.modal_window = ModalWindow::None;
+            state.modal_window_manager.modal_window = ModalWindow::None;
         }
     });
 }

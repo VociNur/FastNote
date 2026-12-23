@@ -1,13 +1,17 @@
 use std::path::{Path, PathBuf};
 
 use eframe::egui::Color32;
+use egui::Pos2;
 
-use crate::{model::fastnote_project::FastnoteProject, storage::SharedStorage};
+use crate::{gpu_view::GpuView, model::{fastnote_file::FastnoteFile, fastnote_folder::FastnoteFolder, fastnote_folderentry::FolderEntry, fastnote_project::FastnoteProject, loaded_page::LoadedPage, pen::pen::Pen}, storage::SharedStorage};
 
 #[derive(Clone)]
 pub struct OpenedProjectsManager {
     pub projects: Vec<FastnoteProject>,
     storage: SharedStorage,
+    //
+    pub current_fastnote_file: Option<PathBuf>,
+    pub loaded_page: Option<LoadedPage>,
 }
 
 // impl Default for OpenedProjectsManager {
@@ -28,6 +32,9 @@ impl OpenedProjectsManager {
         let mut s = OpenedProjectsManager {
             storage: storage.clone(),
             projects: vec![],
+            current_fastnote_file: None,
+            // current_fastnote_page: None,
+            loaded_page: None,
         };
         // let res_def = OpenedProjectsManager::load_opened_project_manager(&mut s);
         let vec_from_file_opt = storage.load_open_projects_file();
@@ -120,6 +127,86 @@ impl OpenedProjectsManager {
         Self {
             storage,
             projects: vec![],
+            current_fastnote_file: None,
+            // current_fastnote_page: None,
+            loaded_page: None,
+        }
+    }
+    /// Nettoie les erreurs expirées
+    pub fn open_page(&mut self, gpu_view: &mut GpuView, path: PathBuf) -> anyhow::Result<()> {
+        gpu_view.top_left = Pos2::ZERO;
+        // self.loaded_page = Some(self.storage.load_page_file(&path)?);
+        self.loaded_page = Some(LoadedPage::new(self.storage.clone(), path));
+        Ok(())
+    }
+    pub fn save_visible_strokes(&mut self, pen: &Pen, top_left_gpu_view: Pos2) {
+        let loaded_page_opt = self.loaded_page.take();
+        match loaded_page_opt {
+            None => {}
+            Some(mut loaded_page) => {
+                loaded_page
+                    .save_current_stroke(pen, top_left_gpu_view);
+                self.loaded_page = Some(loaded_page);
+            }
         }
     }
 }
+pub fn find_project_mut(opened_projects: &mut OpenedProjectsManager, path: PathBuf) -> Option<&mut FastnoteProject> {
+    opened_projects
+        .projects
+        .iter_mut()
+        .find(|p| p.path == path)
+}
+pub fn find_folder_mut(opened_projects: &mut OpenedProjectsManager, path: PathBuf) -> Option<&mut FastnoteFolder> {
+    for project in &mut opened_projects.projects {
+        if let Some(folder) = find_folder_rec(&mut project.children, path.clone()) {
+            return Some(folder);
+        }
+    }
+    None
+}
+pub fn find_folder_rec(
+    entries: &mut Vec<FolderEntry>,
+    path: PathBuf,
+) -> Option<&mut FastnoteFolder> {
+    for entry in entries {
+        match entry {
+            FolderEntry::Folder(f) => {
+                if f.path == path {
+                    return Some(f);
+                }
+                if let Some(found) = find_folder_rec(&mut f.children, path.clone()) {
+                    return Some(found);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+pub fn find_file_mut(opened_projects: &mut OpenedProjectsManager, path: PathBuf) -> Option<&mut FastnoteFile> {
+    for project in &mut opened_projects.projects {
+        if let Some(file) = find_file_rec(&mut project.children, path.clone()) {
+            return Some(file);
+        }
+    }
+    None
+}
+pub fn find_file_rec(entries: &mut Vec<FolderEntry>, path: PathBuf) -> Option<&mut FastnoteFile> {
+    for entry in entries {
+        match entry {
+            FolderEntry::File(f) => {
+                if f.path == path {
+                    return Some(f);
+                }
+            }
+            FolderEntry::Folder(folder) => {
+                if let Some(found) = find_file_rec(&mut folder.children, path.clone()) {
+                    return Some(found);
+                }
+            }
+        }
+    }
+    None
+}
+

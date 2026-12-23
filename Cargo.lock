@@ -1333,6 +1333,7 @@ dependencies = [
  "anyhow",
  "eframe",
  "egui",
+ "image",
  "rayon",
  "serde",
  "serde_json",

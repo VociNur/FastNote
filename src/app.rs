@@ -1,8 +1,7 @@
 use chrono::Local;
 use eframe::egui::{self, Pos2};
 use fastnote_domain::{
-    geometry::rect_points_to_pixels,
-    storage::{SharedStorage, Storage},
+    geometry::rect_points_to_pixels, icons::Icons, storage::{SharedStorage, Storage}
 };
 use fastnote_input::{
     event_managers::finger_manager::FingerManager,
@@ -13,7 +12,6 @@ use fastnote_io::{
     persist::{create_backup_notes_directory, get_last_save},
 };
 use fastnote_state::{
-    icons::Icons,
     state::{State, WindowState},
 };
 use fastnote_ui::{
@@ -188,11 +186,11 @@ impl eframe::App for App {
 
         //Error
         // I’m not sure about how timed errors would act.
-        let cpy = std::mem::take(&mut self.state.errors);
+        let cpy = std::mem::take(&mut self.state.error_manager.errors);
         for (j, error) in cpy.into_iter().enumerate() {
             draw_error_banner(ui, &error.message, j);
             if error.is_active() {
-                self.state.errors.push(error);
+                self.state.error_manager.errors.push(error);
             }
         }
 

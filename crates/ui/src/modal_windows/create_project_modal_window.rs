@@ -27,10 +27,10 @@ pub fn draw_new_project_modal_window(
 
             if ui.button("Créer").clicked() || enter {
                 state.user_created_project(new_project_modal_window);
-                state.modal_window = ModalWindow::None;
+                state.modal_window_manager.modal_window = ModalWindow::None;
             }
             if ui.button("Annuler").clicked() {
-                state.modal_window = ModalWindow::None;
+                state.modal_window_manager.modal_window = ModalWindow::None;
             }
         });
     });

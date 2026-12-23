@@ -55,7 +55,7 @@ pub fn chunk_color(rx: i32, ry: i32, chunk_index: usize) -> Color32 {
 
 pub fn draw_gpu(ui: &mut egui::Ui, state: &mut State, rect: Rect) {
     let top_left_pos = state.gpu_view.top_left.clone();
-    let Some(loaded_page) = &mut state.loaded_page else {
+    let Some(loaded_page) = &mut state.opened_projects.loaded_page else {
         return;
     };
     let mut finished_points: Vec<GpuPoint> = vec![];

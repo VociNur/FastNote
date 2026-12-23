@@ -11,7 +11,7 @@ use crate::modal_windows::{
 };
 
 pub fn draw_modal_window(ui: &egui::Ui, state: &mut State) {
-    let mut modal_window = state.modal_window.take();
+    let mut modal_window = state.modal_window_manager.modal_window.take();
     // println!("modal w indow {:?}", modal_window);
     match modal_window {
         ModalWindow::None => {}
@@ -53,7 +53,7 @@ pub fn draw_modal_window(ui: &egui::Ui, state: &mut State) {
             draw_new_page_modal_window(ui, state, modal);
         }
     }
-    if state.modal_window == ModalWindow::Taken {
-        state.modal_window = modal_window;
+    if state.modal_window_manager.modal_window == ModalWindow::Taken {
+        state.modal_window_manager.modal_window = modal_window;
     }
 }

@@ -1,6 +1,5 @@
 //! Adapter disque : la seule implémentation de `Storage` qui touche au système de fichiers.
 
-use anyhow::Result;
 use fastnote_domain::model::fastnote_file::FastnoteFile;
 use fastnote_domain::model::fastnote_folder::FastnoteFolder;
 use fastnote_domain::model::fastnote_folderentry::FolderEntry;

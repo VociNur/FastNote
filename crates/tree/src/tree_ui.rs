@@ -1,28 +1,28 @@
 use eframe::egui;
-use fastnote_domain::model::fastnote_project::ItemType;
-use fastnote_state::state::{
-    create_fastnote_file, create_fastnote_folder, delete_fastnote, find_folder_mut,
-    find_project_mut, rename_fastnote, State,
-};
+use fastnote_domain::{errors::error_manager::ErrorManager, icons::Icons, modal_window_manager::{self, ModalWindowManager}, model::{fastnote_project::ItemType, fastnote_project_manager::{OpenedProjectsManager, find_folder_mut, find_project_mut}}};
 
 use crate::{
     tree::{toggle_item_open, Tree},
-    tree_item::TreeItem,
 };
+
 impl Tree {
-    pub fn draw_tree(&self, ui: &mut egui::Ui, state: &mut State) {
+    pub fn draw_tree(&mut self,
+         ui: &mut egui::Ui,
+         opened_project_manager: &mut OpenedProjectsManager,
+         error_manager: &mut ErrorManager,
+         modal_window_manager: &mut ModalWindowManager, icons: &Icons) {
         //, flat: &mut Vec<TreeItem>, state: &mut State
         let response = egui_dnd::dnd(ui, "fastnote_tree").show_vec(
-            &self.content,
+            &mut self.content,
             |ui, item, handle, _state| {
                 ui.horizontal(|ui| {
                     ui.add_space(item.depth as f32 * 20.0);
 
                     if item.kind == ItemType::Project || item.kind == ItemType::Folder {
                         let open = if item.kind == ItemType::Project {
-                            let project = find_project_mut(state, item.path.clone());
+                            let project = find_project_mut(opened_project_manager, item.path.clone());
                             if project.is_none() {
-                                state.push_minute_error(
+                                error_manager.push_minute_error(
                                     ui,
                                     format!("project is not find: {}", item.path.to_string_lossy()),
                                 );
@@ -31,9 +31,9 @@ impl Tree {
                                 project.unwrap().manifest.is_open
                             }
                         } else {
-                            let folder = find_folder_mut(state, item.path.clone());
+                            let folder = find_folder_mut(opened_project_manager, item.path.clone());
                             if folder.is_none() {
-                                state.push_minute_error(
+                                error_manager.push_minute_error(
                                     ui,
                                     format!("folder is not find: {}", item.path.to_string_lossy()),
                                 );
@@ -43,9 +43,9 @@ impl Tree {
                             }
                         };
                         let arrow_icon = if open {
-                            &state.icons.bold_down_arrow
+                            &icons.bold_down_arrow
                         } else {
-                            &state.icons.bold_right_arrow
+                            &icons.bold_right_arrow
                         };
                         let arrow =
                             egui::Image::new(arrow_icon).fit_to_exact_size(egui::vec2(16.0, 16.0));
@@ -54,7 +54,7 @@ impl Tree {
                             ui.add_sized([16.0, 16.0], egui::Button::image(arrow).frame(false));
 
                         if arrow_resp.clicked() {
-                            toggle_item_open(state, item);
+                            toggle_item_open(opened_project_manager, item, error_manager);
                         }
                     } else {
                         ui.add_space(16.);
@@ -67,26 +67,26 @@ impl Tree {
                         let response = ui.add(egui::Label::new(label).sense(egui::Sense::click()));
                         if response.clicked() {
                             if item.kind == ItemType::File {
-                                toggle_item_open(state, item);
+                                toggle_item_open(opened_project_manager, item, error_manager);
                             }
                         }
                         response.context_menu(|ui| {
                             if ui.button("📁 Nouveau dossier").clicked() {
-                                create_fastnote_folder(item.path.clone(), state);
+                                modal_window_manager.create_fastnote_folder(item.path.clone());
                                 ui.close();
                             }
                             if ui.button("📄 Nouveau fichier").clicked() {
-                                create_fastnote_file(item.path.clone(), state);
+                                modal_window_manager.create_fastnote_file(item.path.clone());
                                 ui.close();
                             }
                             if item.kind != ItemType::Project {
                                 if ui.button("✏ Renommer").clicked() {
-                                    rename_fastnote(item.path.clone(), state);
+                                    modal_window_manager.rename_fastnote(item.path.clone());
                                     ui.close();
                                 }
                             }
                             if ui.button("🗑 Supprimer").clicked() {
-                                delete_fastnote(item.path.clone(), state);
+                                modal_window_manager.delete_fastnote(item.path.clone());
                                 ui.close();
                             }
                             // if arrow.clicked() {
