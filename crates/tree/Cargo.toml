@@ -9,7 +9,7 @@ workspace = true
 [dependencies]
 fastnote-domain = { path = "../domain" }
 fastnote-io = { path = "../io" }
-fastnote-state = { path = "../state" }
+# fastnote-state = { path = "../state" }
 eframe = "0.36.1"
 serde = { version = "1.0.219", features = ["derive"] }
 anyhow = "1"

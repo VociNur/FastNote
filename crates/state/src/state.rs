@@ -2,7 +2,10 @@ use std::{path::PathBuf, time::Duration};
 
 use eframe::egui::{self, Pos2, Rect};
 use fastnote_domain::{
-    modal_window::{ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewProjectModalWindow, RenameModalWindow},
+    modal_window::{
+        ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewProjectModalWindow,
+        RenameModalWindow,
+    },
     model::{
         fastnote_file::FastnoteFile, fastnote_folder::FastnoteFolder,
         fastnote_folderentry::FolderEntry, fastnote_project::FastnoteProject,
@@ -11,6 +14,7 @@ use fastnote_domain::{
     },
     storage::SharedStorage,
 };
+use fastnote_tree::tree::Tree;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -96,7 +100,6 @@ pub struct State {
     pub errors: Vec<DisplayError>,
     pub storage: SharedStorage,
 
-
     pub tree: Tree,
 }
 
@@ -116,7 +119,7 @@ impl State {
             icons: icons,
             show_left: true,
             color_palette: color_palette,
-            // file_tree: FileTreeState::default(),
+            tree: FileTreeState::default(),
             modal_window: ModalWindow::None,
             cursor_icon: egui::CursorIcon::Default,
             opened_projects: OpenedProjectsManager::load(storage),

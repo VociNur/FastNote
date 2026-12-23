@@ -1381,6 +1381,7 @@ dependencies = [
  "eframe",
  "fastnote-domain",
  "fastnote-io",
+ "fastnote-tree",
  "image",
  "serde",
 ]
@@ -1394,7 +1395,6 @@ dependencies = [
  "egui_dnd",
  "fastnote-domain",
  "fastnote-io",
- "fastnote-state",
  "serde",
 ]
 

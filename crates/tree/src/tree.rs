@@ -1,6 +1,5 @@
 use eframe::egui::Ui;
 use fastnote_domain::model::{fastnote_folderentry::FolderEntry, fastnote_project::{FastnoteProject, ItemType}};
-use fastnote_state::state::{State, find_folder_mut, find_project_mut};
 
 use crate::{tree_item::TreeItem};
 
