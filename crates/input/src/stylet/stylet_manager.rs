@@ -49,12 +49,23 @@ impl StyletManager {
         state: &mut State,
         _has_focus: &bool,
          event: TouchpadEvent){
-         match event
-         {
-            TouchpadEvent::Zoom(zoom_event_state) => {
-                #[cfg(feature = "debug-input")]
-                println!("zoom {:?}", zoom_event_state);
-                match zoom_event_state.phase{
+
+         //on vérifie que l’on est dans le champ du gpu
+        
+        let pos = ctx.input(|i| i.pointer.hover_pos());
+        let on_gpu = state.app_have_focus
+            && pos.is_some()
+            && state.gpu_rect_egui.map_or(false, |r| r.contains(pos.unwrap()));
+        if !on_gpu {
+            state.gpu_view.last_touchpad_zoom = None; // évite qu’un zoom en cours reprenne après
+            return;
+        }
+        match event
+        {
+        TouchpadEvent::Zoom(zoom_event_state) => {
+            #[cfg(feature = "debug-input")]
+            println!("zoom {:?}", zoom_event_state);
+            match zoom_event_state.phase{
                     PhaseZoomEventState::BEGIN => {
                         let pos_opt = ctx.input(|i| i.pointer.hover_pos());
                         // println!("Position mouse: {:?}", pos_opt);
