@@ -1,3 +1,4 @@
+use arboard::Clipboard;
 use eframe::egui::{self, Event, Pos2, TouchId};
 use fastnote_state::state::State;
 
@@ -32,6 +33,43 @@ impl Default for FingerManager {
 impl FingerManager {
     pub fn manage_events(self: &mut Self, state: &mut State, event: Event, ppp: f32) {
         match event {
+            egui::Event::Paste(text) => {
+                // println!("pasted text: {}", text);
+                if let Ok(mut cb) = Clipboard::new() {
+                    match cb.get_image() {
+                        Ok(img) => {
+                            println!(
+                                "image collée : {}x{} px, {} octets",
+                                img.width,
+                                img.height,
+                                img.bytes.len()
+                            );
+                            // pour la voir tout de suite :
+                            let color_image = egui::ColorImage::from_rgba_unmultiplied(
+                                [img.width, img.height],
+                                &img.bytes,
+                            );
+                            if let Some(loaded_page) = &mut state.opened_projects.loaded_page {
+                                // loaded_page.add_image(color_image);
+                                // TODO
+                            } else {
+                                state
+                                    .error_manager
+                                    .push_unsafe_minute_error("Aucune page n’est ouverte");
+                            }
+                            // let tex = ui.ctx().load_texture("clipboard_img", color_image, Default::default());
+                            // puis ui.image(tex) quelque part
+                        }
+                        Err(_) => {
+                            // osef
+                        }
+                    }
+                } else {
+                    state
+                        .error_manager
+                        .push_unsafe_minute_error("Clipboard is not supported on this device !");
+                }
+            }
             egui::Event::Touch {
                 device_id: _device_id,
                 id,

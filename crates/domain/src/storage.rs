@@ -22,6 +22,8 @@ pub trait Storage: std::fmt::Debug {
     fn load_region_file(&self, regions_path: &Path, x: i32, y: i32)
         -> anyhow::Result<LoadedRegion>;
 
+    // fn save_image(&self, file_path: &Path, )
+
     fn save_page_file(&self, page: &FastnotePage) -> anyhow::Result<()>;
     fn load_page_file(&self, path: &Path) -> anyhow::Result<FastnotePage>;
 

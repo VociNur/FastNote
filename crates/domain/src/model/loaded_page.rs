@@ -1,29 +1,29 @@
 use std::{collections::HashSet, path::PathBuf};
 
 use eframe::egui::Pos2;
+use egui::ColorImage;
 
 use crate::{
-    model::{
+    embed_manager::EmbedCache, model::{
         chunk::Chunk,
         pen::pen::Pen,
         region::{
-            RegionCache, CHUNKS_PER_REGION_X, CHUNKS_PER_REGION_Y, CHUNK_PIXEL_SIZE_X,
-            CHUNK_PIXEL_SIZE_Y, REGION_PIXEL_SIZE_X, REGION_PIXEL_SIZE_Y,
+            CHUNK_PIXEL_SIZE_X, CHUNK_PIXEL_SIZE_Y, CHUNKS_PER_REGION_X, CHUNKS_PER_REGION_Y, REGION_PIXEL_SIZE_X, REGION_PIXEL_SIZE_Y, RegionCache
         },
         strokes::{
             stroke_simplifier::simplify_stroke_rdp,
             strokes::{PenStroke, StrokePoint},
         },
-    },
-    storage::SharedStorage,
+    }, storage::SharedStorage
 };
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct LoadedPage {
     pub _path: PathBuf,
     pub current_stroke: Vec<StrokePoint>,
     pub redraw_finished: bool,
     regions: RegionCache,
+    embed: EmbedCache,
     pub clear_buffer_finished: bool,
     pub clear_buffer_current: bool,
     pub storage: SharedStorage,
@@ -36,11 +36,16 @@ impl LoadedPage {
             current_stroke: vec![],
             redraw_finished: false,
             // regions: RegionCache::new(LoadedPage),
-            regions: RegionCache::new(storage.clone(), path),
+            regions: RegionCache::new(storage.clone(), path.clone()),
+            embed: EmbedCache::new(storage.clone(), path),
             clear_buffer_finished: true,
             clear_buffer_current: true,
             storage: storage,
         }
+    }
+
+    pub fn add_image(&mut self, color_image: ColorImage, x: i64, y: i64){
+        
     }
 
     pub fn get_chunk(

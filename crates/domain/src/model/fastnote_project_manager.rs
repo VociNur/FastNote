@@ -5,7 +5,6 @@ use egui::Pos2;
 
 use crate::{gpu_view::GpuView, model::{fastnote_file::FastnoteFile, fastnote_folder::FastnoteFolder, fastnote_folderentry::FolderEntry, fastnote_project::FastnoteProject, loaded_page::LoadedPage, pen::pen::Pen}, storage::SharedStorage};
 
-#[derive(Clone)]
 pub struct OpenedProjectsManager {
     pub projects: Vec<FastnoteProject>,
     storage: SharedStorage,
