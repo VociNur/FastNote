@@ -1,5 +1,5 @@
 use eframe::egui::Ui;
-use fastnote_domain::{errors::error_manager::{ErrorManager}, icons::Icons, modal_window_manager::{ModalWindowManager}, model::{fastnote_folderentry::FolderEntry, fastnote_project::{FastnoteProject, ItemType}, fastnote_project_manager::{OpenedProjectsManager, find_folder_mut, find_project_mut}}};
+use fastnote_domain::{errors::error_manager::ErrorManager, icons::Icons, modal_windows::modal_window_manager::ModalWindowManager, model::{fastnote_folderentry::FolderEntry, fastnote_project::{FastnoteProject, ItemType}, fastnote_project_manager::{OpenedProjectsManager, find_folder_mut, find_project_mut}}};
 
 use crate::tree_item::TreeItem;
 

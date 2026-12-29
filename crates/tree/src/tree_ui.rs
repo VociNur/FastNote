@@ -1,5 +1,5 @@
 use eframe::egui;
-use fastnote_domain::{errors::error_manager::ErrorManager, icons::Icons, modal_window_manager::{self, ModalWindowManager}, model::{fastnote_project::ItemType, fastnote_project_manager::{OpenedProjectsManager, find_folder_mut, find_project_mut}}};
+use fastnote_domain::{errors::error_manager::ErrorManager, icons::Icons, modal_windows::modal_window_manager::ModalWindowManager, model::{fastnote_project::ItemType, fastnote_project_manager::{OpenedProjectsManager, find_folder_mut, find_project_mut}}};
 
 use crate::{
     tree::{toggle_item_open, Tree},

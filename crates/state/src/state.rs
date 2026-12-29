@@ -1,17 +1,7 @@
 use std::{path::PathBuf, time::Duration};
 
 use eframe::egui::{self, Pos2, Rect};
-use fastnote_domain::{
-    errors::{error_manager::ErrorManager, errors::DebugInfo}, gpu_view::GpuView, icons::Icons, modal_window::{
-        ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewProjectModalWindow,
-        RenameModalWindow,
-    }, modal_window_manager::ModalWindowManager, model::{
-        fastnote_file::FastnoteFile, fastnote_folder::FastnoteFolder,
-        fastnote_folderentry::FolderEntry, fastnote_project::FastnoteProject,
-        fastnote_project_manager::OpenedProjectsManager, loaded_page::LoadedPage,
-        pen::color_palette::ColorPalette,
-    }, storage::SharedStorage
-};
+use fastnote_domain::{errors::{error_manager::ErrorManager, errors::DebugInfo}, gpu_view::GpuView, icons::Icons, modal_windows::{modal_window::NewProjectModalWindow, modal_window_manager::ModalWindowManager}, model::{fastnote_project_manager::OpenedProjectsManager, pen::color_palette::ColorPalette}, storage::SharedStorage};
 use fastnote_tree::tree::Tree;
 use serde::{Deserialize, Serialize};
 
@@ -98,7 +88,8 @@ impl State {
     pub fn load(storage: SharedStorage, icons: Icons) -> Self {
         let color_palette = storage
             .load_color_palette_file()
-            .unwrap_or(ColorPalette::default());
+            .unwrap_or(ColorPalette::new(storage.clone()));
+
         let opened_project_manager = OpenedProjectsManager::load(storage.clone());
         let tree = Tree::new(&opened_project_manager.projects);
         Self {

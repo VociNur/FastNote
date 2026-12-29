@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use eframe::egui::{self, Color32};
 use fastnote_domain::{
-    modal_window::{ModalWindow, NewPageModalWindow},
+    modal_windows::modal_window::{ModalWindow, NewPageModalWindow},
     model::fastnote_page::FastnotePage,
     names::is_valid_folder_name,
     storage::SharedStorage,

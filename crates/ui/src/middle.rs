@@ -4,17 +4,14 @@ use eframe::egui::{self, Color32};
 
 use egui::RichText;
 use fastnote_domain::{
-    modal_window::{
+    model::
+        fastnote_project_manager::find_file_mut
+    ,
+};
+use fastnote_domain::modal_windows::modal_window::{
         ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewPageModalWindow,
         NewProjectModalWindow, RenameModalWindow,
-    },
-    model::{
-        fastnote_file::FastnoteFile,
-        fastnote_folder::FastnoteFolder,
-        fastnote_folderentry::FolderEntry,
-        fastnote_project::{FastnoteProject, ItemType}, fastnote_project_manager::find_file_mut,
-    },
-};
+    };
 use fastnote_state::state::{MenuMode, State};
 use fastnote_tree::tree::Tree;
 

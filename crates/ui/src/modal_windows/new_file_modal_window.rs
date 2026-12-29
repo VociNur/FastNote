@@ -1,6 +1,6 @@
 use eframe::egui::{self, Color32};
 use fastnote_domain::{
-    modal_window::{ModalWindow, NewFileModalWindow},
+    modal_windows::modal_window::{ModalWindow, NewFileModalWindow},
     model::fastnote_file::FastnoteFile,
     names::is_valid_folder_name,
 };

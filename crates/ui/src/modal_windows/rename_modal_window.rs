@@ -1,5 +1,5 @@
 use eframe::egui;
-use fastnote_domain::modal_window::{ModalWindow, RenameModalWindow};
+use fastnote_domain::modal_windows::modal_window::{ModalWindow, RenameModalWindow};
 use fastnote_state::state::State;
 
 pub fn draw_rename_modal_window(ui: &egui::Ui, state: &mut State, modal: &mut RenameModalWindow) {

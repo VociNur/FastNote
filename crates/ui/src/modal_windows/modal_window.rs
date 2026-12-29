@@ -1,5 +1,5 @@
 use eframe::egui;
-use fastnote_domain::modal_window::ModalWindow;
+use fastnote_domain::modal_windows::modal_window::ModalWindow;
 use fastnote_state::state::State;
 
 use crate::modal_windows::{

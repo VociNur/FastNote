@@ -69,12 +69,15 @@ impl OpenedProjectsManager {
         name: String,
         color: Color32,
     ) -> anyhow::Result<()> {
-        self.projects.push(FastnoteProject::create_blank(
-            self.storage.clone(),
-            path,
-            name,
-            color,
-        )?);
+
+        let project = FastnoteProject::create_blank(
+                    self.storage.clone(),
+                    path,
+                    name,
+                    color,
+                )?;
+        self.storage.save_project_file(&project)?;
+        self.projects.push(project);
         // self.save_opened_project_manager();
         //
         Ok(())

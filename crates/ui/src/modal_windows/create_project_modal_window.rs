@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use eframe::egui;
-use fastnote_domain::modal_window::{ModalWindow, NewProjectModalWindow};
+use fastnote_domain::modal_windows::modal_window::{ModalWindow, NewProjectModalWindow};
 use fastnote_state::state::State;
 
 

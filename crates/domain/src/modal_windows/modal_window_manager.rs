@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::modal_window::{ModalWindow, NewFileModalWindow, NewFolderModalWindow, RenameModalWindow};
+use crate::modal_windows::modal_window::{ModalWindow, NewFileModalWindow, NewFolderModalWindow, RenameModalWindow};
 
 pub struct ModalWindowManager{
     pub modal_window: ModalWindow,
