@@ -23,7 +23,7 @@ pub struct LoadedPage {
     pub _path: PathBuf,
     pub current_stroke: Vec<StrokePoint>,
     pub redraw_finished: bool,
-    pub regions: RegionCache,
+    regions: RegionCache,
     pub clear_buffer_finished: bool,
     pub clear_buffer_current: bool,
     pub storage: SharedStorage,
@@ -96,6 +96,29 @@ impl LoadedPage {
 
         out
     }
+    pub fn get_visible_regions_pos(
+        self: &mut Self,
+        top_left_pos: &Pos2,
+    ) -> Vec<(i32, i32)> {
+
+        let pixel_x = top_left_pos.x;
+        let pixel_y = top_left_pos.y;
+        let rx = (pixel_x / REGION_PIXEL_SIZE_X).floor() as i32;
+        let ry = (pixel_y / REGION_PIXEL_SIZE_Y).floor() as i32;
+
+
+        vec![(rx, ry), (rx + 1, ry), (rx, ry+1), (rx+1, ry+1)]
+
+    }
+    pub fn save_dirty_region(&mut self, top_left_pos: &Pos2){
+        for (rx, ry) in self.get_visible_regions_pos(top_left_pos){
+            let region = self.regions.get_ensure_loaded_region_mut(rx, ry);
+            if region.dirty{
+                region.dirty = false;
+                self.regions.save_region(rx, ry);
+            }
+        }
+    }
     pub fn add_stroke_point(&mut self, sp: StrokePoint) {
         self.current_stroke.push(sp);
     }
@@ -143,11 +166,12 @@ impl LoadedPage {
         let chunk = &mut region.chunks[chunk_index];
 
         chunk.erase_at(pos, radius);
-        // let res = region.save(regions_path);
-        let res = self.storage.save_region_file(&regions_path, region);
-        if let Err(err) = res {
-            println!("Error while saving region at erase {:?}", err);
-        }
+        // PERF - ON NE SAVE PLUS ICI MAIS DANS STYLET MANAGER !
+        // let res = self.storage.save_region_file(&regions_path, region);
+        region.dirty = true;
+        // if let Err(err) = res {
+        //     println!("Error while saving region at erase {:?}", err);
+        // }
         self.redraw_finished = true;
     }
 }

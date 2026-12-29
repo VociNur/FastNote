@@ -49,6 +49,9 @@ impl StyletManager {
              }
 
         }
+        if let Some(loaded_page) = &mut state.opened_projects.loaded_page{
+            loaded_page.save_dirty_region(&state.gpu_view.top_left);
+        }
     }
 
 

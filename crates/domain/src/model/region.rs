@@ -108,6 +108,8 @@ pub struct LoadedRegion {
     pub ry: i32,
     pub chunks: Vec<Chunk>, // 16 chunks
     #[serde(skip)]
+    pub dirty: bool,
+    #[serde(skip)]
     storage: Option<SharedStorage>,
 }
 
@@ -116,6 +118,7 @@ impl LoadedRegion {
         let s = Self {
             rx,
             ry,
+            dirty: false,
             chunks: vec![Chunk::new_blank(); 16],
             storage: Some(storage.clone()),
         };

@@ -12,7 +12,6 @@ save on another server
 settings pour theme + basic white theme
 remove mouse when drawing -> not a problem
 resize left panel -> temporar solution 
-move screen with touchpad -> will be better later + SHOULD CHECK IF APP IS ON FOREGROUND!!
 page color/ space between lines -> settings
 
 osef tier

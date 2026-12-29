@@ -45,7 +45,7 @@ impl DiskStorage {
 
 impl Storage for DiskStorage {
     fn save_manifest_file(&self, path: &Path, manifest: &Manifest) -> anyhow::Result<()> {
-        let json = serde_json::to_string_pretty(manifest)?;
+        let json = serde_json::to_string(manifest)?;
         crate::persist::my_save_json_data(path, &json)
     }
 
@@ -233,7 +233,7 @@ impl Storage for DiskStorage {
             region_path, region.rx, region.ry
         );
 
-        let json = serde_json::to_string_pretty(&region)?;
+        let json = serde_json::to_string(&region)?;
         let response = my_save_json_data(&region_path, &json);
         if let Err(err) = response {
             println!(
