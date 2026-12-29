@@ -25,17 +25,26 @@ impl StyletManager {
         self: &mut Self,
         ctx: &Context,
         state: &mut State,
-        _has_focus: &bool,
+        has_focus: &bool,
     ) {
 
+
+        if !has_focus || !state.app_have_focus {
+            // on jette les events mais on reset proprement
+            let _ = std::mem::take(&mut *self.events.lock().unwrap());
+            self.stylet.pressed = false;
+            state.start_pos_touchpad_pix = None;
+            state.current_pos_touchpad_pix = None;
+            return;
+        }        
         let events = std::mem::take(&mut *self.events.lock().unwrap());
         for event in events {
             match event {
                 MyLibInputEvent::Stylet(stylet_event)=>{
-                    self.manage_stylet_events(ctx, state, _has_focus, stylet_event);
+                    self.manage_stylet_events(ctx, state, has_focus, stylet_event);
                 }
                 MyLibInputEvent::Touchpad(touchpad_event)=>{
-                    self.manage_touchpad_events(ctx, state, _has_focus, touchpad_event);
+                    self.manage_touchpad_events(ctx, state, has_focus, touchpad_event);
                 }
              }
 
@@ -60,6 +69,8 @@ impl StyletManager {
             state.gpu_view.last_touchpad_zoom = None; // évite qu’un zoom en cours reprenne après
             return;
         }
+
+        
         match event
         {
         TouchpadEvent::Zoom(zoom_event_state) => {
