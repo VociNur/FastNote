@@ -1407,11 +1407,15 @@ name = "fastnote-io"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "arboard",
  "chrono",
  "dirs",
  "fastnote-domain",
  "flate2",
+ "hex",
+ "image",
  "serde_json",
+ "sha2",
  "tar",
 ]
 

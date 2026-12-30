@@ -31,43 +31,71 @@ impl Default for FingerManager {
 }
 
 impl FingerManager {
-    pub fn manage_events(self: &mut Self, state: &mut State, event: Event, ppp: f32) {
+    pub fn manage_events(self: &mut Self, state: &mut State, event: Event, ppp: f32, ctx: &egui::Context) {
         match event {
-            egui::Event::Paste(text) => {
-                // println!("pasted text: {}", text);
-                if let Ok(mut cb) = Clipboard::new() {
-                    match cb.get_image() {
-                        Ok(img) => {
-                            println!(
-                                "image collée : {}x{} px, {} octets",
-                                img.width,
-                                img.height,
-                                img.bytes.len()
-                            );
-                            // pour la voir tout de suite :
-                            let color_image = egui::ColorImage::from_rgba_unmultiplied(
-                                [img.width, img.height],
-                                &img.bytes,
-                            );
-                            if let Some(loaded_page) = &mut state.opened_projects.loaded_page {
-                                // loaded_page.add_image(color_image);
-                                // TODO
-                            } else {
-                                state
-                                    .error_manager
-                                    .push_unsafe_minute_error("Aucune page n’est ouverte");
+            //on évite ce cas là, egui plante si il y a du texte.
+            // egui::Event::Paste(_text) => {
+            //
+            // }
+            egui::Event::Key {
+                key,
+                physical_key: _,
+                pressed,
+                repeat: _,
+                modifiers,
+            } => {
+                // println!("pressed: {}", pressed);
+                // println!("key name: {}", key.name());
+                // println!("ctrl: {}", modifiers.ctrl);
+                //on préfère détecter le cas pressed = false, car sinon egui bloque l’action
+                if !pressed && modifiers.ctrl && key.eq(&egui::Key::V) {
+                    // println!("OK !");
+                    if let Ok(mut cb) = Clipboard::new() {
+                        match cb.get_image() {
+                            Ok(img) => {
+                                println!(
+                                    "image collée : {}x{} px, {} octets",
+                                    img.width,
+                                    img.height,
+                                    img.bytes.len()
+                                );
+                                // pour la voir tout de suite :
+                                let color_image = egui::ColorImage::from_rgba_unmultiplied(
+                                    [img.width, img.height],
+                                    &img.bytes,
+                                );
+                                if let Some(loaded_page) = &mut state.opened_projects.loaded_page {
+                                    let mouse_pos_egui = ctx.input(|i| i.pointer.hover_pos());
+                                    
+
+
+                                    
+                                    loaded_page.add_image(color_image, 0, 0);
+                                } else {
+                                    state
+                                        .error_manager
+                                        .push_unsafe_minute_error("Aucune page n’est ouverte");
+                                }
+                                // let tex = ui.ctx().load_texture("clipboard_img", color_image, Default::default());
+                                // puis ui.image(tex) quelque part
                             }
-                            // let tex = ui.ctx().load_texture("clipboard_img", color_image, Default::default());
-                            // puis ui.image(tex) quelque part
+                            Err(_) => {
+                                // osef
+                                match cb.get_text() {
+                                    Ok(text) => {
+                                        println!("text: {}", text);
+                                    }
+                                    Err(_) => {
+                                        println!("could not retrieve neither text nor image");
+                                    }
+                                }
+                            }
                         }
-                        Err(_) => {
-                            // osef
-                        }
+                    } else {
+                        state.error_manager.push_unsafe_minute_error(
+                            "Clipboard is not supported on this device !",
+                        );
                     }
-                } else {
-                    state
-                        .error_manager
-                        .push_unsafe_minute_error("Clipboard is not supported on this device !");
                 }
             }
             egui::Event::Touch {

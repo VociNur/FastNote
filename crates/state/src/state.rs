@@ -1,11 +1,20 @@
 use std::{path::PathBuf, time::Duration};
 
 use eframe::egui::{self, Pos2, Rect};
-use fastnote_domain::{errors::{error_manager::ErrorManager, errors::DebugInfo}, gpu_view::GpuView, icons::Icons, modal_windows::{modal_window::NewProjectModalWindow, modal_window_manager::ModalWindowManager}, model::{fastnote_project_manager::OpenedProjectsManager, pen::color_palette::ColorPalette}, storage::SharedStorage};
+use fastnote_domain::{
+    errors::{error_manager::ErrorManager, errors::DebugInfo},
+    gpu_view::GpuView,
+    icons::Icons,
+    modal_windows::{
+        modal_window::NewProjectModalWindow, modal_window_manager::ModalWindowManager,
+    },
+    model::{fastnote_project_manager::OpenedProjectsManager, pen::color_palette::ColorPalette},
+    storage::SharedStorage,
+};
 use fastnote_tree::tree::Tree;
 use serde::{Deserialize, Serialize};
 
-use crate::{themes::ThemeData};
+use crate::themes::ThemeData;
 
 #[derive(Default, Clone)]
 pub struct WindowState {
@@ -47,12 +56,13 @@ pub struct State {
     pub theme: ThemeData,
     pub icons: Icons,
 
-    pub top_level_rect_egui: Option<Rect>,
+    pub top_level_rect_egui: Option<Rect>, // savoir si nos clics sont dans une fenêtre egui ou gpu
     pub gpu_rect_egui: Option<Rect>,
-    pub top_level_rect_pix: Option<Rect>,
+
+    // top_level_rect_pix: Option<Rect>,
     pub gpu_rect_pix: Option<Rect>,
-    //File
-    pub modal_window_manager: ModalWindowManager,
+
+    pub modal_window_manager: ModalWindowManager, //permet d’afficher une fenêtre au dessus de toutes les autres
     pub opened_projects: OpenedProjectsManager,
     // pub current_fastnote_page: Option<PathBuf>,
     //Menu
@@ -75,11 +85,11 @@ pub struct State {
     pub y_screen_size: u32,
     pub ppp: f32,
 
+    pub nbr_redraw: u32, //n’est plus utile
+
+    pub error_manager: ErrorManager, //pour remonter les informations à l’utilisateur (en rouge en haut)
     pub debug_info: DebugInfo,
-    pub nbr_redraw: u32,
-    // pub errors: Vec<DisplayError>,
-    pub error_manager: ErrorManager,
-    pub storage: SharedStorage,
+    pub storage: SharedStorage, //pour stocker des données (sur le disque ou en ligne, peu importe)
 
     pub tree: Tree,
 }
@@ -93,7 +103,7 @@ impl State {
         let opened_project_manager = OpenedProjectsManager::load(storage.clone());
         let tree = Tree::new(&opened_project_manager.projects);
         Self {
-            top_level_rect_pix: None,
+            // top_level_rect_pix: None,
             gpu_rect_pix: None,
             storage: storage.clone(),
             top_level_rect_egui: None,

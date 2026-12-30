@@ -4,7 +4,7 @@ use eframe::egui::Pos2;
 use egui::ColorImage;
 
 use crate::{
-    embed_manager::EmbedCache, model::{
+    embed::EmbeddedImage, embed_manager::EmbedCache, model::{
         chunk::Chunk,
         pen::pen::Pen,
         region::{
@@ -19,7 +19,7 @@ use crate::{
 
 #[derive(Debug)]
 pub struct LoadedPage {
-    pub _path: PathBuf,
+    pub path: PathBuf,
     pub current_stroke: Vec<StrokePoint>,
     pub redraw_finished: bool,
     regions: RegionCache,
@@ -32,7 +32,7 @@ pub struct LoadedPage {
 impl LoadedPage {
     pub fn new(storage: SharedStorage, path: PathBuf) -> Self {
         Self {
-            _path: path.clone(),
+            path: path.clone(),
             current_stroke: vec![],
             redraw_finished: false,
             // regions: RegionCache::new(LoadedPage),
@@ -43,10 +43,10 @@ impl LoadedPage {
             storage: storage,
         }
     }
-
-    pub fn add_image(&mut self, color_image: ColorImage, x: i64, y: i64){
-        
+    pub fn add_image(&mut self, color_image: arboard::ImageData<'static>, x: i64, y: i64){
+        let embed = EmbeddedImage::new(x, y, self.path.join("assets"), color_image);
     }
+
 
     pub fn get_chunk(
         self: &mut Self,

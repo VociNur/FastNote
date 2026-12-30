@@ -1,6 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use arboard::ImageData;
+
+use crate::embed::EmbeddedImage;
 use crate::model::fastnote_file::FastnoteFile;
 use crate::model::fastnote_folder::FastnoteFolder;
 use crate::model::fastnote_folderentry::FolderEntry;
@@ -22,7 +25,7 @@ pub trait Storage: std::fmt::Debug {
     fn load_region_file(&self, regions_path: &Path, x: i32, y: i32)
         -> anyhow::Result<LoadedRegion>;
 
-    // fn save_image(&self, file_path: &Path, )
+    fn save_image(&self, file_path: &Path, img:&ImageData<'static>) -> anyhow::Result<EmbeddedImage>;
 
     fn save_page_file(&self, page: &FastnotePage) -> anyhow::Result<()>;
     fn load_page_file(&self, path: &Path) -> anyhow::Result<FastnotePage>;

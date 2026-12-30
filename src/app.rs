@@ -144,7 +144,7 @@ impl App {
                 // println!("Event : {:?}", event);
                 let ppp = self.state.ppp;
                 self.input_manager
-                    .manage_events(&mut self.state, event.clone(), ppp);
+                    .manage_events(&mut self.state, event.clone(), ppp, &ctx);
             }
         });
     }
@@ -165,7 +165,7 @@ impl eframe::App for App {
         let rect = ui.available_rect_before_wrap();
         let pixel_rect = rect_points_to_pixels(rect, ui.pixels_per_point());
         self.state.top_level_rect_egui = Some(rect);
-        self.state.top_level_rect_pix = Some(pixel_rect);
+        // self.state.top_level_rect_pix = Some(pixel_rect);
 
         // println!("viewport {}", ViewportId::ROOT);
         self.state.debug_info.lines = vec![];
