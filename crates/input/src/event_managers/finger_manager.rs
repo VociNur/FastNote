@@ -245,8 +245,16 @@ impl FingerManager {
         let finger = &mut self.user_inputs.fingers[finger_id];
         if finger.tap {
             // println!("finger tap !");
-            if let Some(loaded_page) = &state.opened_projects.loaded_page{
-                loaded_page.tap(((finger.begin_pos - state.gpu_view.top_left) * state.ppp).to_pos2());
+            let Some(gpu_rect_pix) = state.gpu_rect_pix else {
+                return;
+            };
+            //
+            if let Some(loaded_page) = &mut state.opened_projects.loaded_page {
+                loaded_page.tap(
+                    state.gpu_view.top_left
+                        + (finger.begin_pos * state.ppp - gpu_rect_pix.left_top())
+                            / state.gpu_view.get_zoom(),
+                );
             }
         }
     }

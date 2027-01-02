@@ -1,21 +1,26 @@
 use std::{collections::HashSet, path::PathBuf};
 
-use sha2::{Digest, Sha256};
 use eframe::egui::Pos2;
 use egui::Rect;
+use sha2::{Digest, Sha256};
 
 use crate::{
-    embed::EmbeddedImage, embed_manager::EmbedCache, gpu_view::GpuView, model::{
+    embed::EmbeddedImage,
+    embed_manager::EmbedCache,
+    gpu_view::GpuView,
+    model::{
         chunk::Chunk,
         pen::pen::Pen,
         region::{
-            CHUNK_PIXEL_SIZE_X, CHUNK_PIXEL_SIZE_Y, CHUNKS_PER_REGION_X, CHUNKS_PER_REGION_Y, REGION_PIXEL_SIZE_X, REGION_PIXEL_SIZE_Y, RegionCache
+            RegionCache, CHUNKS_PER_REGION_X, CHUNKS_PER_REGION_Y, CHUNK_PIXEL_SIZE_X,
+            CHUNK_PIXEL_SIZE_Y, REGION_PIXEL_SIZE_X, REGION_PIXEL_SIZE_Y,
         },
         strokes::{
             stroke_simplifier::simplify_stroke_rdp,
             strokes::{PenStroke, StrokePoint},
         },
-    }, storage::SharedStorage
+    },
+    storage::SharedStorage,
 };
 
 #[derive(Debug)]
@@ -46,13 +51,17 @@ impl LoadedPage {
             storage: storage,
         }
     }
-    pub fn add_image(&mut self, ctx: &egui::Context, png_image: Vec<u8>, pos: egui::Pos2, size: egui::Vec2){
-
-        
+    pub fn add_image(
+        &mut self,
+        ctx: &egui::Context,
+        png_image: Vec<u8>,
+        pos: egui::Pos2,
+        size: egui::Vec2,
+    ) {
         let hash = {
-            let hash = Sha256::digest(&png_image);//fait un résumé
-            let fin_hash = &hash[..8];//on garde les 8 derniers bytes
-            hex::encode(fin_hash)//on les met sous forme de str
+            let hash = Sha256::digest(&png_image); //fait un résumé
+            let fin_hash = &hash[..8]; //on garde les 8 derniers bytes
+            hex::encode(fin_hash) //on les met sous forme de str
         };
         let filename = format!("img_{}.png", hash);
         let img_path = self.path.join("assets").join("img").join(filename);
@@ -60,10 +69,9 @@ impl LoadedPage {
         self.embed.add_image(ctx, embed, png_image);
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui, gpu_view: &GpuView, rect: &Rect){
+    pub fn show(&mut self, ui: &mut egui::Ui, gpu_view: &GpuView, rect: &Rect) {
         self.embed.show(ui, gpu_view, rect);
     }
-
 
     pub fn get_chunk(
         self: &mut Self,
@@ -118,24 +126,18 @@ impl LoadedPage {
 
         out
     }
-    pub fn get_visible_regions_pos(
-        self: &mut Self,
-        top_left_pos: &Pos2,
-    ) -> Vec<(i32, i32)> {
-
+    pub fn get_visible_regions_pos(self: &mut Self, top_left_pos: &Pos2) -> Vec<(i32, i32)> {
         let pixel_x = top_left_pos.x;
         let pixel_y = top_left_pos.y;
         let rx = (pixel_x / REGION_PIXEL_SIZE_X).floor() as i32;
         let ry = (pixel_y / REGION_PIXEL_SIZE_Y).floor() as i32;
 
-
-        vec![(rx, ry), (rx + 1, ry), (rx, ry+1), (rx+1, ry+1)]
-
+        vec![(rx, ry), (rx + 1, ry), (rx, ry + 1), (rx + 1, ry + 1)]
     }
-    pub fn save_dirty_region(&mut self, top_left_pos: &Pos2){
-        for (rx, ry) in self.get_visible_regions_pos(top_left_pos){
+    pub fn save_dirty_region(&mut self, top_left_pos: &Pos2) {
+        for (rx, ry) in self.get_visible_regions_pos(top_left_pos) {
             let region = self.regions.get_ensure_loaded_region_mut(rx, ry);
-            if region.dirty{
+            if region.dirty {
                 region.dirty = false;
                 self.regions.save_region(rx, ry);
             }
@@ -197,9 +199,15 @@ impl LoadedPage {
         self.redraw_finished = true;
     }
     //begin_pos en pixel !
-    pub fn tap(&self, pos_pix: Pos2)  {
+    pub fn tap(&mut self, pos_pix: Pos2) {
+        println!("tap at {}", pos_pix);
         let image_path = self.embed.get_image_at(pos_pix);
-        
+        if let Some(has_img) = &image_path {
+            println!("Some({})", has_img.to_string_lossy());
+        } else {
+            println!("None")
+        }
+        self.current_image = image_path;
     }
 }
 impl LoadedPage {

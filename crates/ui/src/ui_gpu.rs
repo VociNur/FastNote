@@ -134,13 +134,36 @@ fn draw_around_image(ui: &mut egui::Ui, state: &mut State) {
     let Some(image) = lp.embed.get_image_from_path(image_path) else {
         return;
     };
-/*
 
-            let ppp = ui.pixels_per_point();
-            let zoom = gpu_view.get_zoom();
-            let top_left = gpu_view.top_left;
-            let screen_pos = rect.min + (image.pos - top_left) * zoom / ppp;
-            let size = image.size * zoom / ppp;
-            let sized_texture = egui::load::SizedTexture::new(texture.id(), size); // size en points
-*/
+    let ppp = ui.pixels_per_point();
+    let zoom = state.gpu_view.get_zoom();
+    let top_left = state.gpu_view.top_left;
+    let rect = ui.min_rect();
+    let screen_pos = rect.min + (image.pos - top_left) * zoom / ppp;
+    let size = image.size * zoom / ppp;
+    let image_rect = egui::Rect::from_min_size(screen_pos, size);
+
+    let painter = ui.painter();
+    // cadre autour de l'image sélectionnée
+    painter.rect_stroke(
+        image_rect,
+        2.0,
+        egui::Stroke::new(2.0, egui::Color32::from_rgb(255, 165, 0)), // orange
+        egui::StrokeKind::Middle,
+    );
+    // poignées aux 4 coins (pour déplacer / redimensionner)
+    let r = 5.0;
+    for corner in [
+        image_rect.left_top(),
+        image_rect.right_top(),
+        image_rect.right_bottom(),
+        image_rect.left_bottom(),
+    ] {
+        painter.circle_filled(corner, r, egui::Color32::WHITE);
+        painter.circle_stroke(
+            corner,
+            r,
+            egui::Stroke::new(1.5, egui::Color32::from_rgb(255, 165, 0)),
+        );
+    }
 }
