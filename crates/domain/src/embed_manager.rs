@@ -121,7 +121,7 @@ impl EmbedCache {
             // );
             let ppp = ui.pixels_per_point();
             let zoom = gpu_view.get_zoom();
-            let top_left = gpu_view.top_left.to_vec2();
+            let top_left = gpu_view.top_left;
             let screen_pos = rect.min + (image.pos - top_left) * zoom / ppp;
             let size = image.size * zoom / ppp;
             let sized_texture = egui::load::SizedTexture::new(texture.id(), size); // size en points
@@ -154,5 +154,24 @@ impl EmbedCache {
             println!("(DEBUG)error while saving embed manager !");
         }
         println!("(DEBUG)save embed manager");
+    }
+
+    pub(crate) fn get_image_at(&self, pos_pix: egui::Pos2) -> Option<PathBuf> {
+        let mut path = None;
+        for image in &self.images {
+            if image.contains(pos_pix) {
+                path = Some(image.img_path.clone());
+            }
+        }
+        path
+    }
+
+    pub fn get_image_from_path(&self, image_path: &PathBuf) -> Option<&EmbeddedImage>{
+        for image in &self.images{
+            if image.img_path.eq(image_path) {
+                return Some(image);
+            }
+        }
+        None
     }
 }

@@ -22,9 +22,10 @@ use crate::{
 pub struct LoadedPage {
     pub path: PathBuf,
     pub current_stroke: Vec<StrokePoint>,
+    pub current_image: Option<PathBuf>,
     pub redraw_finished: bool,
     regions: RegionCache,
-    embed: EmbedCache,
+    pub embed: EmbedCache,
     pub clear_buffer_finished: bool,
     pub clear_buffer_current: bool,
     pub storage: SharedStorage,
@@ -33,6 +34,7 @@ pub struct LoadedPage {
 impl LoadedPage {
     pub fn new(storage: SharedStorage, path: PathBuf) -> Self {
         Self {
+            current_image: None,
             path: path.clone(),
             current_stroke: vec![],
             redraw_finished: false,
@@ -44,7 +46,7 @@ impl LoadedPage {
             storage: storage,
         }
     }
-    pub fn add_image(&mut self, ctx: &egui::Context, png_image: Vec<u8>, pos: egui::Vec2, size: egui::Vec2){
+    pub fn add_image(&mut self, ctx: &egui::Context, png_image: Vec<u8>, pos: egui::Pos2, size: egui::Vec2){
 
         
         let hash = {
@@ -193,6 +195,11 @@ impl LoadedPage {
         //     println!("Error while saving region at erase {:?}", err);
         // }
         self.redraw_finished = true;
+    }
+    //begin_pos en pixel !
+    pub fn tap(&self, pos_pix: Pos2)  {
+        let image_path = self.embed.get_image_at(pos_pix);
+        
     }
 }
 impl LoadedPage {

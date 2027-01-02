@@ -2,10 +2,10 @@ use arboard::Clipboard;
 use eframe::egui::{self, Event, Pos2, TouchId};
 use fastnote_state::state::State;
 
-#[derive(Clone)]
 pub struct Finger {
     pub id: TouchId,
-    pub pos: Pos2,
+    pub begin_pos: Pos2,
+    pub tap: bool,
 }
 
 pub struct UserInputs {
@@ -102,7 +102,7 @@ impl FingerManager {
                                     loaded_page.add_image(
                                         ctx,
                                         png_bytes,
-                                        egui::Vec2::new(0., 0.),
+                                        egui::Pos2::new(0., 0.),
                                         egui::Vec2::new(width, height),
                                     );
                                     println!("image added");
@@ -143,7 +143,11 @@ impl FingerManager {
                 // println!("event {:?}", event);
                 match phase {
                     egui::TouchPhase::Start => {
-                        let mut finger = Finger { id, pos };
+                        let mut finger = Finger {
+                            id,
+                            begin_pos: pos,
+                            tap: true,
+                        };
                         self.on_finger_start(state, &mut finger);
                         self.user_inputs.fingers.push(finger);
                     }
@@ -154,7 +158,7 @@ impl FingerManager {
                         if let Some(finger_id) = opt_finger_id {
                             // let finger = &mut self.user_inputs.fingers[finger_id].clone();
                             self.on_finger_move(state, finger_id, pos, ppp);
-                            self.user_inputs.fingers[finger_id].pos = pos;
+                            self.user_inputs.fingers[finger_id].begin_pos = pos;
                         }
                     }
 
@@ -163,8 +167,7 @@ impl FingerManager {
                         let opt_finger_id =
                             self.user_inputs.fingers.iter().position(|f| f.id == id);
                         if let Some(finger_id) = opt_finger_id {
-                            let finger = &self.user_inputs.fingers[finger_id].clone();
-                            self.on_finger_end(state, finger, pos);
+                            self.on_finger_end(state, finger_id, pos);
                         }
                         self.user_inputs.fingers.retain(|f| f.id != id);
                     }
@@ -211,26 +214,40 @@ impl FingerManager {
         if !(state.app_have_focus) || !state.gpu_rect_egui.map_or(false, |r| r.contains(new_pos)) {
             return;
         }
-        let last_finger = &self.user_inputs.fingers[finger_id].clone();
-        if self.nbr_finger() == 1 {
+        let nbr_finger = self.nbr_finger();
+        {
+            let last_finger = &mut self.user_inputs.fingers[finger_id];
+            last_finger.tap = false;
+        }
+        if nbr_finger == 1 {
             // println!("delta: {}", new_pos - last_finger.pos);
-            state.gpu_view.move_top_left(new_pos - last_finger.pos, ppp);
+            let last_finger = &mut self.user_inputs.fingers[finger_id];
+            state
+                .gpu_view
+                .move_top_left(new_pos - last_finger.begin_pos, ppp);
         }
 
-        if self.nbr_finger() == 2 {
-            let other = &self.user_inputs.fingers[1 - finger_id]; // l'autre doigt
-
-            state.gpu_view.pinch(new_pos, last_finger.pos, other.pos);
+        if nbr_finger == 2 {
+            let (last_finger, other) = (
+                &self.user_inputs.fingers[finger_id],
+                &self.user_inputs.fingers[1 - finger_id],
+            );
+            state
+                .gpu_view
+                .pinch(new_pos, last_finger.begin_pos, other.begin_pos);
         }
     }
 
-    pub fn on_finger_end(
-        self: &mut Self,
-        _state: &mut State,
-        _last_finger: &Finger,
-        _end_pos: Pos2,
-    ) {
-        // state.gpu_view.top_left = Pos2 { x: 0f32, y: 0f32 };
-        // println!("Actual zoom: {}", state.gpu_view.zoom);
+    pub fn on_finger_end(self: &mut Self, state: &mut State, finger_id: usize, end_pos: Pos2) {
+        if !(state.app_have_focus) || !state.gpu_rect_egui.map_or(false, |r| r.contains(end_pos)) {
+            return;
+        }
+        let finger = &mut self.user_inputs.fingers[finger_id];
+        if finger.tap {
+            // println!("finger tap !");
+            if let Some(loaded_page) = &state.opened_projects.loaded_page{
+                loaded_page.tap(((finger.begin_pos - state.gpu_view.top_left) * state.ppp).to_pos2());
+            }
+        }
     }
 }

@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use eframe::egui;
 use fastnote_domain::geometry::rect_points_to_pixels;
 use fastnote_gpu::main_gpu::draw_gpu;
@@ -89,6 +91,10 @@ pub fn draw_ui_gpu(ui: &mut egui::Ui, state: &mut State) {
                 lp.show(ui, &gpu_view, &rect);
             } // gpu
             draw_gpu(ui, state, rect);
+
+            draw_around_image(ui, state);
+
+            // gpu
             // -------------- DEBUG -----------
 
             // let strokes = app.state.current_file
@@ -117,4 +123,24 @@ pub fn draw_ui_gpu(ui: &mut egui::Ui, state: &mut State) {
             // }
         });
     }
+}
+fn draw_around_image(ui: &mut egui::Ui, state: &mut State) {
+    let Some(lp) = state.opened_projects.loaded_page.as_ref() else {
+        return;
+    };
+    let Some(image_path) = lp.current_image.as_ref() else {
+        return;
+    };
+    let Some(image) = lp.embed.get_image_from_path(image_path) else {
+        return;
+    };
+/*
+
+            let ppp = ui.pixels_per_point();
+            let zoom = gpu_view.get_zoom();
+            let top_left = gpu_view.top_left;
+            let screen_pos = rect.min + (image.pos - top_left) * zoom / ppp;
+            let size = image.size * zoom / ppp;
+            let sized_texture = egui::load::SizedTexture::new(texture.id(), size); // size en points
+*/
 }
