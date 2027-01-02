@@ -1,7 +1,9 @@
 use chrono::Local;
 use eframe::egui::{self, Pos2};
 use fastnote_domain::{
-    geometry::rect_points_to_pixels, icons::Icons, storage::{SharedStorage, Storage}
+    geometry::rect_points_to_pixels,
+    icons::Icons,
+    storage::{SharedStorage, Storage},
 };
 use fastnote_input::{
     event_managers::finger_manager::FingerManager,
@@ -11,9 +13,7 @@ use fastnote_io::{
     disk_storage::DiskStorage,
     persist::{create_backup_notes_directory, get_last_save},
 };
-use fastnote_state::{
-    state::{State, WindowState},
-};
+use fastnote_state::state::{State, WindowState};
 use fastnote_ui::{
     edition::open_edition_mode,
     ui::{draw_error_banner, draw_gui},
@@ -139,14 +139,15 @@ impl App {
             // w.ppp = ppp;
         };
 
-        ctx.input(|i| {
-            for event in &i.events {
-                // println!("Event : {:?}", event);
-                let ppp = self.state.ppp;
-                self.input_manager
-                    .manage_events(&mut self.state, event.clone(), ppp, &ctx);
-            }
-        });
+        // le code appelle des ctx.input, on ne peut pas appeler des ctx.input dans un ctx.input, donc on est obligé de copier avant.
+        let events = ctx.input(|i| i.events.clone());
+
+        for event in events {
+            // println!("Event : {:?}", event);
+            let ppp = self.state.ppp;
+            self.input_manager
+                .manage_events(&mut self.state, event, ppp, &ctx);
+        }
     }
 
     // / Ajoute une erreur qui dure X secondes
