@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use fastnote_domain::model::{fastnote_folderentry::FolderEntry, fastnote_project::{FastnoteProject, ItemType}};
+use fastnote_domain::model::fastnote_project::ItemType;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TreeItem {

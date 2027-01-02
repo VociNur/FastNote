@@ -83,11 +83,11 @@ pub fn draw_ui_gpu(ui: &mut egui::Ui, state: &mut State) {
             }
             //embed
             // state.opened_projects.loaded_page.as_ref().unwrap().show(ui, &state.gpu_view, &rect);
-            // 
+
             let gpu_view = state.gpu_view.clone();
             if let Some(lp) = state.opened_projects.loaded_page.as_mut() {
                 lp.show(ui, &gpu_view, &rect);
-            }            // gpu
+            } // gpu
             draw_gpu(ui, state, rect);
             // -------------- DEBUG -----------
 
@@ -116,6 +116,5 @@ pub fn draw_ui_gpu(ui: &mut egui::Ui, state: &mut State) {
             //     );
             // }
         });
-
     }
 }

@@ -1,7 +1,5 @@
 //! Adapter disque : la seule implémentation de `Storage` qui touche au système de fichiers.
 
-use anyhow::Error;
-use arboard::ImageData;
 use fastnote_domain::embed::EmbeddedImage;
 use fastnote_domain::model::fastnote_file::FastnoteFile;
 use fastnote_domain::model::fastnote_folder::FastnoteFolder;
@@ -16,7 +14,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use crate::paths::{COLOR_PALETTE, PROJECT_DEFAULT_FOLDER};
+use crate::paths::{COLOR_PALETTE, IMAGE_ASSETS_FILENAME, PROJECT_DEFAULT_FOLDER};
 use crate::persist::{my_load_json_data, my_save_json_data};
 use crate::{get_working_path, paths::OPENED_PROJECTS_FILE};
 
@@ -350,5 +348,15 @@ impl Storage for DiskStorage {
 
         }
         
+    }
+
+    fn save_image_list(&self, assets_path: &Path, img:&[EmbeddedImage]) -> anyhow::Result<()> {
+        let json = serde_json::to_string(img)?;
+        crate::persist::my_save_json_data(&assets_path.join(IMAGE_ASSETS_FILENAME), &json)
+    }
+
+    fn load_image_list(&self, assets_path: &Path) -> anyhow::Result<Vec<EmbeddedImage>> {
+        let json = crate::persist::my_load_json_data(assets_path.join(IMAGE_ASSETS_FILENAME))?;
+        Ok(serde_json::from_str(&json)?)
     }
 }

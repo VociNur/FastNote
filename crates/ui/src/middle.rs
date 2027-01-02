@@ -3,14 +3,11 @@ use std::path::PathBuf;
 use eframe::egui::{self, Color32};
 
 use egui::RichText;
-use fastnote_domain::{
-    model::
-        fastnote_project_manager::find_file_mut
-    ,
-};
+use fastnote_domain::model::
+        fastnote_project_manager::find_file_mut;
 use fastnote_domain::modal_windows::modal_window::{
-        ModalWindow, NewFileModalWindow, NewFolderModalWindow, NewPageModalWindow,
-        NewProjectModalWindow, RenameModalWindow,
+        ModalWindow, NewPageModalWindow,
+        NewProjectModalWindow,
     };
 use fastnote_state::state::{MenuMode, State};
 use fastnote_tree::tree::Tree;

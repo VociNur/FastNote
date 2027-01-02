@@ -17,6 +17,10 @@ pub const MAIN_DATA : &str = "main_data.json";
 pub const NOTEBOOK : &str = "notebook";
 pub const TREE_ORDER_FILE: &str = ".fastnote_order";
 
+pub const ASSETS_FOLDERNAME: &str = "assets";
+pub const IMAGE_FOLDERNAME: &str = "images";
+pub const IMAGE_ASSETS_FILENAME: &str = "image_assets.json";
+
 /// Racine des données persistantes de l'app (dossier data de l'OS).
 pub fn get_working_path() -> PathBuf {
     dirs::data_dir().unwrap_or_else(|| PathBuf::from("."))

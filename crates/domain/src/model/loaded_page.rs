@@ -1,9 +1,8 @@
 use std::{collections::HashSet, path::PathBuf};
 
-use anyhow::Result;
 use sha2::{Digest, Sha256};
 use eframe::egui::Pos2;
-use egui::{ColorImage, Rect};
+use egui::Rect;
 
 use crate::{
     embed::EmbeddedImage, embed_manager::EmbedCache, gpu_view::GpuView, model::{
@@ -39,13 +38,13 @@ impl LoadedPage {
             redraw_finished: false,
             // regions: RegionCache::new(LoadedPage),
             regions: RegionCache::new(storage.clone(), path.clone()),
-            embed: EmbedCache::new(storage.clone(), path),
+            embed: EmbedCache::load_or_new(storage.clone(), &path),
             clear_buffer_finished: true,
             clear_buffer_current: true,
             storage: storage,
         }
     }
-    pub fn add_image(&mut self, ctx: &egui::Context, png_image: Vec<u8>, x: i64, y: i64, size: egui::Vec2){
+    pub fn add_image(&mut self, ctx: &egui::Context, png_image: Vec<u8>, pos: egui::Vec2, size: egui::Vec2){
 
         
         let hash = {
@@ -54,8 +53,8 @@ impl LoadedPage {
             hex::encode(fin_hash)//on les met sous forme de str
         };
         let filename = format!("img_{}.png", hash);
-        let img_path = self.path.join("assets").join(filename);
-        let embed = EmbeddedImage::new(x, y, size, img_path);
+        let img_path = self.path.join("assets").join("img").join(filename);
+        let embed = EmbeddedImage::new(pos, size, img_path);
         self.embed.add_image(ctx, embed, png_image);
     }
 

@@ -3,7 +3,7 @@ use crate::{
     storage::SharedStorage,
 };
 use anyhow::Result;
-use egui::{Color32};
+use egui::Color32;
 use std::path::PathBuf;
 
 #[derive(Clone)]

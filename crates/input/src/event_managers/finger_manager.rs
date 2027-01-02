@@ -1,6 +1,5 @@
 use arboard::Clipboard;
 use eframe::egui::{self, Event, Pos2, TouchId};
-use fastnote_domain::errors::error_manager;
 use fastnote_state::state::State;
 
 #[derive(Clone)]
@@ -103,8 +102,7 @@ impl FingerManager {
                                     loaded_page.add_image(
                                         ctx,
                                         png_bytes,
-                                        0,
-                                        0,
+                                        egui::Vec2::new(0., 0.),
                                         egui::Vec2::new(width, height),
                                     );
                                     println!("image added");

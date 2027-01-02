@@ -3,7 +3,7 @@ use eframe::egui::{self, Pos2};
 use fastnote_domain::{
     geometry::rect_points_to_pixels,
     icons::Icons,
-    storage::{SharedStorage, Storage},
+    storage::SharedStorage,
 };
 use fastnote_input::{
     event_managers::finger_manager::FingerManager,
@@ -19,10 +19,8 @@ use fastnote_ui::{
     ui::{draw_error_banner, draw_gui},
 };
 use std::{
-    path::PathBuf,
     rc::Rc,
     sync::{Arc, Mutex},
-    time::Duration,
 };
 
 /// We derive Deserialize/Serialize so we can persist app state on shutdown.

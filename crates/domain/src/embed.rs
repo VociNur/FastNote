@@ -1,22 +1,23 @@
 use std::path::PathBuf;
 
+use serde::{Deserialize, Serialize};
 
-
-#[derive(Debug)]
-pub struct EmbeddedImage{
-    pub x: i64,
-    pub y: i64,
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EmbeddedImage {
+    #[serde(default)]
+    pub pos: egui::Vec2,
+    #[serde(default)]
     pub size: egui::Vec2,
+    #[serde(default)]
     pub img_path: PathBuf,
 }
 
-
-impl EmbeddedImage{
-    pub fn new(x: i64, y:i64, size: egui::Vec2, img_path: PathBuf) -> Self{
-        Self{
-            x, y, size, img_path
+impl EmbeddedImage {
+    pub fn new(pos: egui::Vec2, size: egui::Vec2, img_path: PathBuf) -> Self {
+        Self {
+            pos,
+            size,
+            img_path,
         }
-        
     }
 }
-
