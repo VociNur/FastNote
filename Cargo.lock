@@ -1372,10 +1372,13 @@ dependencies = [
  "arboard",
  "eframe",
  "egui",
+ "hex",
  "image",
+ "libc",
  "rayon",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -1397,6 +1400,7 @@ dependencies = [
  "eframe",
  "fastnote-domain",
  "fastnote-state",
+ "image",
  "input",
  "libc",
  "sha2",

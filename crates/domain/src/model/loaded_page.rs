@@ -1,10 +1,12 @@
 use std::{collections::HashSet, path::PathBuf};
 
+use anyhow::Result;
+use sha2::{Digest, Sha256};
 use eframe::egui::Pos2;
-use egui::ColorImage;
+use egui::{ColorImage, Rect};
 
 use crate::{
-    embed::EmbeddedImage, embed_manager::EmbedCache, model::{
+    embed::EmbeddedImage, embed_manager::EmbedCache, gpu_view::GpuView, model::{
         chunk::Chunk,
         pen::pen::Pen,
         region::{
@@ -43,8 +45,22 @@ impl LoadedPage {
             storage: storage,
         }
     }
-    pub fn add_image(&mut self, color_image: arboard::ImageData<'static>, x: i64, y: i64){
-        let embed = EmbeddedImage::new(x, y, self.path.join("assets"), color_image);
+    pub fn add_image(&mut self, ctx: &egui::Context, png_image: Vec<u8>, x: i64, y: i64, size: egui::Vec2){
+
+        
+        let hash = {
+            let hash = Sha256::digest(&png_image);//fait un résumé
+            let fin_hash = &hash[..8];//on garde les 8 derniers bytes
+            hex::encode(fin_hash)//on les met sous forme de str
+        };
+        let filename = format!("img_{}.png", hash);
+        let img_path = self.path.join("assets").join(filename);
+        let embed = EmbeddedImage::new(x, y, size, img_path);
+        self.embed.add_image(ctx, embed, png_image);
+    }
+
+    pub fn show(&mut self, ui: &mut egui::Ui, gpu_view: &GpuView, rect: &Rect){
+        self.embed.show(ui, gpu_view, rect);
     }
 
 

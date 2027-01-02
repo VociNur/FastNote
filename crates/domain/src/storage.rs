@@ -25,7 +25,8 @@ pub trait Storage: std::fmt::Debug {
     fn load_region_file(&self, regions_path: &Path, x: i32, y: i32)
         -> anyhow::Result<LoadedRegion>;
 
-    fn save_image(&self, file_path: &Path, img:&ImageData<'static>) -> anyhow::Result<EmbeddedImage>;
+    fn save_image(&self, img_path: &Path, img:&[u8]) -> anyhow::Result<()>;
+    fn load_image(&self, img_path: &Path) -> anyhow::Result<Vec<u8>>;
 
     fn save_page_file(&self, page: &FastnotePage) -> anyhow::Result<()>;
     fn load_page_file(&self, path: &Path) -> anyhow::Result<FastnotePage>;

@@ -1,23 +1,20 @@
-use std::path::{Path, PathBuf};
-
-use arboard::ImageData;
-use egui::ColorImage;
+use std::path::PathBuf;
 
 
 
 #[derive(Debug)]
 pub struct EmbeddedImage{
-    x: i64,
-    y: i64,
-    asset_path: PathBuf,
-    pub image: ImageData<'static>,
+    pub x: i64,
+    pub y: i64,
+    pub size: egui::Vec2,
+    pub img_path: PathBuf,
 }
 
 
 impl EmbeddedImage{
-    pub fn new(x: i64, y:i64, asset_path: PathBuf, image: ImageData<'static>) -> Self{
+    pub fn new(x: i64, y:i64, size: egui::Vec2, img_path: PathBuf) -> Self{
         Self{
-            x, y, asset_path, image
+            x, y, size, img_path
         }
         
     }

@@ -61,6 +61,7 @@ pub fn draw_ui_gpu(ui: &mut egui::Ui, state: &mut State) {
                 );
                 x += line_spacing / ui.pixels_per_point();
             }
+
             if let (Some(start), Some(current)) =
                 (state.start_pos_touchpad_pix, state.current_pos_touchpad_pix)
             {
@@ -80,6 +81,13 @@ pub fn draw_ui_gpu(ui: &mut egui::Ui, state: &mut State) {
                     egui::Color32::from_rgba_unmultiplied(0, 150, 255, 40), // bleu transparent
                 );
             }
+            //embed
+            // state.opened_projects.loaded_page.as_ref().unwrap().show(ui, &state.gpu_view, &rect);
+            // 
+            let gpu_view = state.gpu_view.clone();
+            if let Some(lp) = state.opened_projects.loaded_page.as_mut() {
+                lp.show(ui, &gpu_view, &rect);
+            }            // gpu
             draw_gpu(ui, state, rect);
             // -------------- DEBUG -----------
 
@@ -108,5 +116,6 @@ pub fn draw_ui_gpu(ui: &mut egui::Ui, state: &mut State) {
             //     );
             // }
         });
+
     }
 }

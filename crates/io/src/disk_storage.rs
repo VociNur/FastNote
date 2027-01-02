@@ -1,5 +1,6 @@
 //! Adapter disque : la seule implémentation de `Storage` qui touche au système de fichiers.
 
+use anyhow::Error;
 use arboard::ImageData;
 use fastnote_domain::embed::EmbeddedImage;
 use fastnote_domain::model::fastnote_file::FastnoteFile;
@@ -11,7 +12,6 @@ use fastnote_domain::model::pen::color_palette::ColorPalette;
 use fastnote_domain::model::region::LoadedRegion;
 use fastnote_domain::model::{fastnote_manifest::Manifest, fastnote_project::FastnoteProject};
 use fastnote_domain::storage::Storage;
-use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -330,22 +330,25 @@ impl Storage for DiskStorage {
 
 
     
-    fn save_image(&self, asset_path: &Path, png_bytes: &[u8]) -> anyhow::Result<>{
-        let hash = {
-            let hash = Sha256::digest(&img.bytes);//fait un résumé
-            let fin_hash = &hash[..8];//on garde les 8 derniers bytes
-            hex::encode(fin_hash)//on les met sous forme de str
-        };
-        let filename = format!("img_{}.png", hash);
-        let abs_path = asset_path.join(filename);
-        if abs_path.exists(){
+    fn save_image(&self, img_path: &Path, img:&[u8]) -> anyhow::Result<()>{
+        if img_path.exists(){
             println!("Cette image existe déjà !");
         } else {
-            let rgba = image::RgbaImage::from_raw(img.width as u32, img.height as u32, img.bytes.to_vec()).ok_or_else(|| anyhow::anyhow!("invalid rgba buffer"))?;
-            image::DynamicImage::ImageRgba8(rgba).save(&abs_path)?;
-
+            crate::persist::my_save_data(img_path, img)?;
         }
         Ok(())
 
+    }
+
+    fn load_image(&self, img_path: &Path) -> anyhow::Result<Vec<u8>> {
+
+        if img_path.exists(){
+            let data = crate::persist::my_load_data(img_path)?;
+            Ok(data)
+        } else {
+            Err(anyhow::anyhow!("No image found: {}", img_path.to_string_lossy()))
+
+        }
+        
     }
 }

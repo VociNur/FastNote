@@ -12,5 +12,7 @@ fastnote-state = { path = "../state" }
 eframe = "0.36.1"
 input = "0.9"
 libc = "0.2"
+
 arboard = "3"
 sha2 = "0.10"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

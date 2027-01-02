@@ -17,16 +17,19 @@ pub fn filename_region_from_pos(rx: i32, ry: i32) -> String {
     format!("region_{}_{}.json", rx, ry)
 }
 
-pub fn my_save_json_data(path: &Path, json: &str) -> anyhow::Result<()> {
+pub fn my_save_data(path: &Path, data: &[u8]) -> anyhow::Result<()> {
     let tmp_path = path.with_extension("tmp");
 
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    std::fs::write(&tmp_path, json)?;
+    std::fs::write(&tmp_path, data)?;
     std::fs::rename(&tmp_path, path)?;
 
     Ok(())
+}
+pub fn my_save_json_data(path: &Path, json: &str) -> anyhow::Result<()> {
+    my_save_data(path, json.as_bytes())
 }
 
 pub fn my_load_json_data(path: impl AsRef<Path>) -> anyhow::Result<String> {
@@ -34,6 +37,18 @@ pub fn my_load_json_data(path: impl AsRef<Path>) -> anyhow::Result<String> {
     if path.exists() {
         if path.is_file() {
             Ok(std::fs::read_to_string(path).unwrap_or_default())
+        } else {
+            Err(anyhow::anyhow!("Try to open a folder: {path:?}"))
+        }
+    } else {
+        Err(anyhow::anyhow!("File not found: {path:?}"))
+    }
+}
+pub fn my_load_data(path: impl AsRef<Path>) -> anyhow::Result<Vec<u8>> {
+    let path = path.as_ref();
+    if path.exists() {
+        if path.is_file() {
+            Ok(std::fs::read(path).unwrap_or_default())
         } else {
             Err(anyhow::anyhow!("Try to open a folder: {path:?}"))
         }

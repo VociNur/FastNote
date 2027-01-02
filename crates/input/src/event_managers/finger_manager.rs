@@ -1,5 +1,6 @@
 use arboard::Clipboard;
 use eframe::egui::{self, Event, Pos2, TouchId};
+use fastnote_domain::errors::error_manager;
 use fastnote_state::state::State;
 
 #[derive(Clone)]
@@ -31,7 +32,13 @@ impl Default for FingerManager {
 }
 
 impl FingerManager {
-    pub fn manage_events(self: &mut Self, state: &mut State, event: Event, ppp: f32, ctx: &egui::Context) {
+    pub fn manage_events(
+        self: &mut Self,
+        state: &mut State,
+        event: Event,
+        ppp: f32,
+        ctx: &egui::Context,
+    ) {
         match event {
             //on évite ce cas là, egui plante si il y a du texte.
             // egui::Event::Paste(_text) => {
@@ -59,18 +66,48 @@ impl FingerManager {
                                     img.height,
                                     img.bytes.len()
                                 );
-                                // pour la voir tout de suite :
-                                let color_image = egui::ColorImage::from_rgba_unmultiplied(
-                                    [img.width, img.height],
-                                    &img.bytes,
+
+                                // 1) bytes RGBA du presse-papiers → PNG en mémoire (Vec<u8>)
+                                let rgba_opt = image::RgbaImage::from_raw(
+                                    img.width as u32,
+                                    img.height as u32,
+                                    img.bytes.to_vec(),
                                 );
+                                let Some(rgba) = rgba_opt else {
+                                    println!("rgba failed");
+                                    return;
+                                };
+                                println!("rgba succeed !");
+                                let width = rgba.width() as f32;
+                                let height = rgba.height() as f32;
+
+                                let mut png_bytes: Vec<u8> = Vec::new();
+                                let image_error = image::DynamicImage::ImageRgba8(rgba).write_to(
+                                    &mut std::io::Cursor::new(&mut png_bytes),
+                                    image::ImageFormat::Png,
+                                );
+                                if image_error.is_err() {
+                                    println!("image error failed");
+                                    return;
+                                };
+
+                                println!("got image !");
+
                                 if let Some(loaded_page) = &mut state.opened_projects.loaded_page {
-                                    let mouse_pos_egui = ctx.input(|i| i.pointer.hover_pos());
-                                    
+                                    println!("enter if !");
+                                    //cette ligne fait buguer ???
+                                    // let mouse_pos_egui = ctx.input(|i| i.pointer.hover_pos());
+                                    //deux trois opérations à faire sur mouse_pos_egui
 
-
-                                    
-                                    loaded_page.add_image(color_image, 0, 0);
+                                    println!("adding image");
+                                    loaded_page.add_image(
+                                        ctx,
+                                        png_bytes,
+                                        0,
+                                        0,
+                                        egui::Vec2::new(width, height),
+                                    );
+                                    println!("image added");
                                 } else {
                                     state
                                         .error_manager
